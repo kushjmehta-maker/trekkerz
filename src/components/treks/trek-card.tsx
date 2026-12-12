@@ -1,20 +1,27 @@
+import Link from 'next/link';
 import { CalendarDays, Mountain } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import type { TrekCard as TrekCardData } from '@/lib/data/treks';
 import { difficultyLabel, formatAltitude, formatMonths } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
+import type { TrekSummary } from '@/lib/treks/types';
 
-export function TrekCard({ trek }: { trek: TrekCardData }) {
+export function TrekCard({ trek, headingLevel = 3 }: { trek: TrekSummary; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <Card className="h-full gap-4 py-5">
+    <Card className="relative h-full gap-4 py-5 transition-shadow hover:shadow-md has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
       <CardHeader className="gap-1 px-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>{trek.regionName}</span>
           {trek.isSample ? <Badge variant="warning">{t('sample.badge')}</Badge> : null}
         </div>
-        <h3 className="text-lg font-semibold leading-snug">{trek.name}</h3>
+        <Heading className="text-lg leading-snug font-semibold">
+          {/* The ::after overlay makes the whole card clickable with a single link for screen readers. */}
+          <Link href={`/treks/${trek.slug}`} className="outline-none after:absolute after:inset-0 after:rounded-xl">
+            {trek.name}
+          </Link>
+        </Heading>
         <p className="line-clamp-2 text-sm text-muted-foreground">{trek.summary}</p>
       </CardHeader>
       <CardContent className="mt-auto space-y-3 px-5">

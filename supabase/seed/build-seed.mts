@@ -20,9 +20,11 @@ import { regions, treks } from './data/treks.mts';
 import {
   batches,
   certifications,
+  conditionReports,
   gearItems,
   gearPartners,
   operators,
+  questions,
   reviews,
   trekLogs,
   users,
@@ -352,6 +354,42 @@ section(
         body: r.body,
       };
     }),
+    'id',
+  ),
+);
+
+section(
+  'community',
+  upsert(
+    'public.questions',
+    questions.map((q) => ({ id: seedId(`question:${q.key}`), trek_id: trekId(q.trek), user_id: userId(q.user), body: q.body })),
+    'id',
+  ),
+  upsert(
+    'public.answers',
+    questions.flatMap((q) =>
+      q.answers.map((a) => ({
+        id: seedId(`answer:${a.key}`),
+        question_id: seedId(`question:${q.key}`),
+        user_id: userId(a.user),
+        body: a.body,
+        accepted: a.accepted,
+      })),
+    ),
+    'id',
+  ),
+  upsert(
+    'public.condition_reports',
+    conditionReports.map((c) => ({
+      id: seedId(`condition:${c.key}`),
+      trek_id: trekId(c.trek),
+      user_id: userId(c.user),
+      observed_on: addDays(today, -c.observedDaysAgo),
+      snow: c.snow,
+      weather: c.weather,
+      trail_status: c.trailStatus,
+      note: c.note,
+    })),
     'id',
   ),
 );

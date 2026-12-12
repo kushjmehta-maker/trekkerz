@@ -221,3 +221,58 @@ export const reviews = [
   { key: 'r2', user: 'verified', log: 'verified-brahmatal', operator: 'ridgeline-trek-co', overall: 4, safety: 5, guides: 4, food: 3, body: 'Well run and safe; food was basic. Sample review.' },
   { key: 'r3', user: 'trekker', log: 'trekker-kareri', operator: 'snowline-expeditions', overall: 2, safety: 3, guides: 2, food: 2, body: 'Self-reported sample review; does not count toward the rating.' },
 ];
+
+/** Sample community content so trek pages show Q&A and recent conditions. */
+export const questions = [
+  {
+    key: 'q-kedarkantha-first',
+    trek: 'kedarkantha',
+    user: 'member',
+    body: 'Is Kedarkantha a sensible first Himalayan trek in late December? I run 5 km three times a week. (Sample question)',
+    answers: [
+      {
+        key: 'a-kedarkantha-first-1',
+        user: 'verified',
+        accepted: true,
+        body: 'Yes, it is one of the most common first winter treks. Expect -10 °C nights at base camp and a long summit day. Train with stairs and a loaded backpack for 6 weeks before. (Sample answer)',
+      },
+      {
+        key: 'a-kedarkantha-first-2',
+        user: 'expert',
+        accepted: false,
+        body: 'Agree. Pick an operator with a clear turnaround time on summit day and carry microspikes; the final ridge is icy in late December. (Sample answer)',
+      },
+    ],
+  },
+  {
+    key: 'q-hampta-crossing',
+    trek: 'hampta-pass',
+    user: 'trekker',
+    body: 'How deep are the stream crossings after Balu ka Ghera in early July? (Sample question)',
+    answers: [] as Array<{ key: string; user: string; accepted: boolean; body: string }>,
+  },
+];
+
+/** observedDaysAgo is relative to the day the seed runs. */
+export const conditionReports = [
+  {
+    key: 'c-kedarkantha-1',
+    trek: 'kedarkantha',
+    user: 'verified',
+    observedDaysAgo: 3,
+    snow: 'Knee-deep above Juda ka Talab',
+    weather: 'Clear mornings, cloud after 2 pm',
+    trailStatus: 'Open; icy on the summit ridge',
+    note: 'Microspikes needed from base camp upwards. (Sample report)',
+  },
+  {
+    key: 'c-kedarkantha-2',
+    trek: 'kedarkantha',
+    user: 'expert',
+    observedDaysAgo: 12,
+    snow: 'Patchy above 3,000 m',
+    weather: 'Light snowfall overnight',
+    trailStatus: 'Open',
+    note: 'Road from Purola to Sankri was clear. (Sample report)',
+  },
+];

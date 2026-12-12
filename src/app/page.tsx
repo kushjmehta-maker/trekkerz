@@ -1,19 +1,22 @@
 import Link from 'next/link';
 import { Compass, HeartPulse, Map, NotebookPen, Scale } from 'lucide-react';
+import { SampleBanner } from '@/components/common/sample-banner';
 import { TrekCard } from '@/components/treks/trek-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader } from '@/components/ui/card';
-import { getTrekCards } from '@/lib/data/treks';
+import { getTrekSummaries } from '@/lib/data/treks';
 import { t, type MessageKey } from '@/lib/i18n';
 
 const pillars = [
-  { key: 'atlas', icon: Map, milestone: 2 },
-  { key: 'compare', icon: Scale, milestone: 5 },
-  { key: 'logbook', icon: NotebookPen, milestone: 4 },
-  { key: 'nextTrek', icon: Compass, milestone: 7 },
+  { key: 'atlas', icon: Map, milestone: 2, href: '/treks' },
+  { key: 'compare', icon: Scale, milestone: 5, href: null },
+  { key: 'logbook', icon: NotebookPen, milestone: 4, href: null },
+  { key: 'nextTrek', icon: Compass, milestone: 7, href: null },
 ] as const;
+
+const HOME_TREK_COUNT = 6;
 
 export default function HomePage() {
   return (
@@ -24,7 +27,7 @@ export default function HomePage() {
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{t('home.heroBody')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <a href="#treks">{t('home.ctaBrowse')}</a>
+              <Link href="/treks">{t('home.ctaBrowse')}</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
               <Link href="/login">{t('home.ctaSignIn')}</Link>
@@ -38,15 +41,27 @@ export default function HomePage() {
           {t('home.pillarsTitle')}
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map(({ key, icon: Icon, milestone }) => (
+          {pillars.map(({ key, icon: Icon, milestone, href }) => (
             <li key={key}>
-              <Card className="h-full gap-3 py-5">
+              <Card className="relative h-full gap-3 py-5 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
                 <CardHeader className="gap-2 px-5">
                   <div className="flex items-center justify-between">
                     <Icon className="size-5 text-primary" aria-hidden="true" />
-                    <Badge variant="secondary">{t('home.comingIn', { n: milestone })}</Badge>
+                    {href ? (
+                      <Badge variant="success">{t('home.available')}</Badge>
+                    ) : (
+                      <Badge variant="secondary">{t('home.comingIn', { n: milestone })}</Badge>
+                    )}
                   </div>
-                  <h3 className="font-semibold">{t(`home.pillars.${key}.title` as MessageKey)}</h3>
+                  <h3 className="font-semibold">
+                    {href ? (
+                      <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl hover:underline">
+                        {t(`home.pillars.${key}.title` as MessageKey)}
+                      </Link>
+                    ) : (
+                      t(`home.pillars.${key}.title` as MessageKey)
+                    )}
+                  </h3>
                   <CardDescription>{t(`home.pillars.${key}.body` as MessageKey)}</CardDescription>
                 </CardHeader>
               </Card>
@@ -55,14 +70,12 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section aria-labelledby="treks-title" id="treks" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-4">
+      <section aria-labelledby="treks-title" className="mx-auto w-full max-w-6xl px-4 py-4">
         <h2 id="treks-title" className="text-2xl font-semibold">
           {t('home.treksTitle')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('home.treksBody')}</p>
-        <Alert variant="warning" role="note" className="mt-4">
-          <AlertDescription>{t('sample.banner')}</AlertDescription>
-        </Alert>
+        <SampleBanner className="mt-4" />
         <TrekGrid />
       </section>
 
@@ -80,14 +93,19 @@ export default function HomePage() {
 }
 
 async function TrekGrid() {
-  const treks = await getTrekCards();
+  const treks = await getTrekSummaries();
   return (
-    <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {treks.map((trek) => (
-        <li key={trek.id}>
-          <TrekCard trek={trek} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {treks.slice(0, HOME_TREK_COUNT).map((trek) => (
+          <li key={trek.id}>
+            <TrekCard trek={trek} />
+          </li>
+        ))}
+      </ul>
+      <Button asChild variant="outline" className="mt-6">
+        <Link href="/treks">{t('home.seeAll', { count: treks.length })}</Link>
+      </Button>
+    </>
   );
 }

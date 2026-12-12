@@ -33,3 +33,20 @@ export function seasonOrder(months: readonly number[]): number[] {
   }
   return [...sorted.slice(start), ...sorted.slice(0, start)];
 }
+
+const DISPLAY_TIME_ZONE = 'Asia/Kolkata';
+
+/** "12 Dec 2026". Date-only strings (YYYY-MM-DD) are shown as-is; timestamps in the display time zone. */
+export function formatDate(value: string): string {
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: dateOnly ? 'UTC' : DISPLAY_TIME_ZONE,
+  }).format(new Date(value));
+}
+
+export function formatKm(km: number): string {
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(km);
+}

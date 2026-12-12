@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { ProfileForm } from '@/components/account/profile-form';
 import { TierBadge } from '@/components/common/tier-badge';
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Skeleton } from '@/components/ui/skeleton';
 import { requireUser } from '@/lib/auth/session';
 import { t } from '@/lib/i18n';
+import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
   title: t('account.title'),
@@ -26,6 +28,13 @@ export default function AccountPage() {
 
 async function AccountContent() {
   const user = await requireUser('/account');
+  const supabase = await createClient();
+  const { data: saved } = await supabase
+    .from('saved_treks')
+    .select('created_at, treks(slug, name)')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false });
+  const savedTreks = (saved ?? []).flatMap((row) => (row.treks ? [row.treks] : []));
 
   return (
     <>
@@ -57,6 +66,32 @@ async function AccountContent() {
               </dd>
             </div>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h2 className="font-semibold">{t('account.savedTitle')}</h2>
+        </CardHeader>
+        <CardContent>
+          {savedTreks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('account.savedEmpty')}{' '}
+              <Link href="/treks" className="font-medium text-primary underline-offset-4 hover:underline">
+                {t('account.browseTreks')}
+              </Link>
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {savedTreks.map((trek) => (
+                <li key={trek.slug}>
+                  <Link href={`/treks/${trek.slug}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                    {trek.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 

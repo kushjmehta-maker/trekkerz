@@ -6,12 +6,12 @@ data, verified trekker logbooks and reviews. The launch region is the Indian Him
 - Product brief: [mvp-master-prompt.md](./mvp-master-prompt.md) and [Trekkerz-business-plan.md](./Trekkerz-business-plan.md)
 - Architecture, data model and milestones: [PLAN.md](./PLAN.md)
 
-**Status:** milestone 1 (foundation) is done. All trek, operator and contact data is **sample data**; verify it before publishing.
+**Status:** milestones 1 (foundation) and 2 (Trek Atlas) are done. All trek, operator and contact data is **sample data**; verify it before publishing.
 
 ## Stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) ·
-Supabase (Postgres + PostGIS, Auth, Storage, RLS) · Zod · Vitest
+Supabase (Postgres + PostGIS, Auth, Storage, RLS) · MapLibre GL + OpenFreeMap · Recharts · Zod · Vitest
 
 ## Local setup
 
@@ -38,6 +38,7 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
 | `SEED_USER_PASSWORD` | any random string, 8+ characters | seed and dev login |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | optional MapLibre style JSON; defaults to OpenFreeMap (no key) | trek maps |
 
 The direct database connection is IPv6-only on Supabase. If your network has no IPv6, use the
 **Session pooler** connection string instead.
@@ -103,6 +104,16 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 To change the schema, add a migration (`npx supabase migration new <name>`), then run
 `npm run db:migrate && npm run db:types`.
 
+## Pages
+
+| URL | What it shows |
+| --- | --- |
+| `/treks` | All treks with filters (search, region, month, difficulty, duration, altitude, budget). Filters live in the URL. |
+| `/treks/[slug]` | Trek page: key facts, safety block, map, elevation profile, itinerary, access and permits, gear, conditions, Q&A, similar treks |
+| `/compare/[a]-vs-[b]` | Two treks side by side, with plain-language differences. Slugs are alphabetical; the other order redirects. |
+| `/regions/[slug]` | Treks in a region and its emergency numbers |
+| `/sitemap.xml`, `/robots.txt` | Generated. Sample treks are `noindex` and left out of the sitemap. |
+
 ## How it fits together
 
 - `src/app`: routes. Signed-in UI reads cookies, so it renders inside `<Suspense>` and streams
@@ -113,11 +124,17 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
   `'use cache'` public reads), `client.ts` (browser).
 - `src/lib/auth`: session helpers and pure role/tier rules. The UI uses these only to decide what to
   show. **The database enforces access** through RLS policies and guard triggers.
+- `src/lib/data`: cached public reads (`'use cache'` with tags in `tags.ts`). Server actions call `updateTag` after writes.
+- `src/lib/treks`: pure, unit-tested trek logic (filters, elevation profile, compare and related treks, JSON-LD).
 - `src/lib/i18n/en.ts`: every user-facing string.
 - `src/lib/money.ts`: integer minor units, a currency code, and commission in basis points.
 - `src/lib/validation`: Zod schemas used by every server action.
 - `supabase/migrations`: schema, helper functions (in a non-exposed `private` schema), triggers, RLS
   and storage buckets.
+
+MapLibre v6 loads its web worker from a URL that breaks once bundled. `npm install` (postinstall) and
+`npm run build` (prebuild) copy it to `public/vendor/maplibre/` (gitignored). If the map stays blank in
+development, run `node scripts/copy-maplibre-worker.mjs`.
 
 Trust rules already enforced in the database:
 

@@ -1,0 +1,8 @@
+/** Cache tags shared by cached reads and the server actions that invalidate them. */
+export const tags = {
+  treks: 'treks',
+  batches: 'batches',
+  regions: 'regions',
+  trek: (slug: string) => `trek:${slug}`,
+  community: (trekId: string) => `trek-community:${trekId}`,
+} as const;

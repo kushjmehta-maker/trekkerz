@@ -17,10 +17,20 @@ export function SiteHeader() {
           <Mountain className="size-5 text-primary" aria-hidden="true" />
           <span>{t('app.name')}</span>
         </Link>
-        {/* Reads the session cookie, so it streams in after the static shell. */}
-        <Suspense fallback={<Skeleton className="h-9 w-20 rounded-md" />}>
-          <UserMenu />
-        </Suspense>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <nav aria-label={t('nav.primary')}>
+            <Link
+              href="/treks"
+              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {t('nav.treks')}
+            </Link>
+          </nav>
+          {/* Reads the session cookie, so it streams in after the static shell. */}
+          <Suspense fallback={<Skeleton className="h-9 w-20 rounded-md" />}>
+            <UserMenu />
+          </Suspense>
+        </div>
       </div>
     </header>
   );

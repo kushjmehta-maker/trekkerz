@@ -100,12 +100,23 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Column guards:** RLS controls which rows a user can touch. Guard triggers protect privileged columns (tier, verification, operator flags, ratings). Helper functions live in a `private` schema that the API does not expose.
 - **Extra dependencies:** shadcn's own packages (`cn`, `shadcn`, `tw-animate-css`) beyond those listed above.
 
+## Decisions made during milestone 2
+
+- **Geometry for the browser:** PostgREST returns geography columns as WKB hex, so the `treks.start_lnglat` and `treks.route_geojson` computed fields (SQL functions) return GeoJSON instead.
+- **Rendering:** trek, compare and region pages prerender from cached data (`'use cache'` + `generateStaticParams`). The slug is read inside `<Suspense>`, so client navigations reuse one shared App Shell (a skeleton). Trade-off: an unknown slug returns a `noindex` 404 page with HTTP 200 (a "soft 404", Next.js's documented streaming behaviour). The canonical redirect for compare pages (`b-vs-a` to `a-vs-b`) runs in `src/proxy.ts`, so it keeps a real 308.
+- **Search:** Postgres full-text search on the `search` column plus a partial name match (`ilike`), merged. Filters run in memory over the cached trek list, which is fine for hundreds of treks. Move them into SQL if the catalogue grows past a few thousand.
+- **Maps:** MapLibre v6 plus the OpenFreeMap style (no key; set `NEXT_PUBLIC_MAP_STYLE_URL` to change it). The worker is copied to `public/vendor/maplibre/` by `scripts/copy-maplibre-worker.mjs` (runs on postinstall and prebuild). The map and the Recharts profile load only when scrolled near, and with data saver on the map waits for a tap.
+- **Elevation:** taken from the verified GPX track when there is one. Otherwise an "overnight altitude by day" chart is built from the itinerary, with a reference line at the trek's highest point.
+- **Sample data and SEO:** treks flagged `is_sample` get `noindex` and stay out of the sitemap until verified (`isIndexable` in `src/lib/treks/seo.ts`).
+- **Dependencies:** `@tmcw/togeojson` moved to milestone 3, where GPX uploads are actually parsed. Milestone 2 only displays stored GeoJSON. Added `react-is` (a Recharts peer dependency).
+- **Performance:** first load is about 200 KB of compressed JS and 33 KB of HTML, with CLS 0 and LCP of about 1.0 to 1.4 s. Lighthouse performance could not be measured reliably on the development machine (load average 17+; even `/login` scored 68), so the formal ≥85 check stays in milestone 10.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
 
 1. ✅ **Foundation:** scaffold, design system and layout (mobile-first), Supabase clients and session proxy, **full schema + RLS + storage migrations**, email OTP + Google login, profile auto-creation and edit (Zod), tier/role guards with gated `/operator` and `/admin` placeholders, i18n strings, money helpers, and a seed script (2 regions, 12 treks, 4 operators + safety, 10 batches, 3 GPX, 20 gear items, 3 partners, one test user per role). Includes a dev-only password login, controlled by an env flag, so you can sign in as seeded test users.
-2. **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
+2. ✅ **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
 3. **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
 4. **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (PDF library to be approved then).
 5. **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).

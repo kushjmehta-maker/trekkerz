@@ -6,7 +6,7 @@ export default defineConfig({
     alias: { '@': resolve(import.meta.dirname, 'src') },
   },
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.{ts,tsx}'],
     environment: 'node',
   },
 });

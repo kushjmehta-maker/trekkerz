@@ -235,3 +235,69 @@ describe('storage', () => {
     }
   });
 });
+
+describe('community', () => {
+  const kedarkantha = seedId('trek:kedarkantha');
+  const expertAnswer = seedId('answer:a-kedarkantha-first-2');
+
+  it('lets signed-in users post as themselves only, and never anonymously', async () => {
+    const anonymous = await anon.from('questions').insert({ trek_id: kedarkantha, user_id: uid('member'), body: 'RLS test anonymous?' });
+    expect(anonymous.error).not.toBeNull();
+
+    const impersonated = await clients.member
+      .from('questions')
+      .insert({ trek_id: kedarkantha, user_id: uid('trekker'), body: 'RLS test impersonation?' });
+    expect(impersonated.error).not.toBeNull();
+
+    const own = await clients.member
+      .from('questions')
+      .insert({ trek_id: kedarkantha, user_id: uid('member'), body: 'RLS test own question?' })
+      .select('id')
+      .single();
+    expect(own.error).toBeNull();
+    await clients.member.from('questions').delete().eq('id', own.data!.id);
+  });
+
+  it("only lets the question's author (or a trail expert) accept an answer", async () => {
+    // RLS hides rows a user may not update, so the update silently matches nothing.
+    const byOther = await clients.trekker.from('answers').update({ accepted: true }).eq('id', expertAnswer).select('id');
+    expect(byOther.data).toEqual([]);
+    expect((await anon.from('answers').select('accepted').eq('id', expertAnswer).single()).data).toEqual({ accepted: false });
+
+    const byAuthor = await clients.member
+      .from('answers')
+      .update({ accepted: true })
+      .eq('id', expertAnswer)
+      .select('accepted')
+      .single();
+    expect(byAuthor.data).toEqual({ accepted: true });
+    await clients.member.from('answers').update({ accepted: false }).eq('id', expertAnswer);
+  });
+
+  it("does not let users edit other people's answers", async () => {
+    const byVerified = await clients.verified
+      .from('answers')
+      .update({ body: 'Rewritten by someone else' })
+      .eq('id', expertAnswer)
+      .select('id');
+    expect(byVerified.data).toEqual([]);
+
+    // The question's author may accept answers but not rewrite them (guard_answer trigger).
+    const byAuthor = await clients.member.from('answers').update({ body: 'Rewritten by the asker' }).eq('id', expertAnswer);
+    expect(byAuthor.error?.code).toBe('42501');
+
+    const unchanged = await anon.from('answers').select('body').eq('id', expertAnswer).single();
+    expect(unchanged.data!.body).toContain('turnaround time');
+  });
+
+  it('keeps saved treks private to their owner', async () => {
+    const saved = await clients.trekker.from('saved_treks').insert({ user_id: uid('trekker'), trek_id: kedarkantha });
+    expect(saved.error).toBeNull();
+    try {
+      expect((await clients.member.from('saved_treks').select('trek_id').eq('user_id', uid('trekker'))).data).toEqual([]);
+      expect((await anon.from('saved_treks').select('trek_id')).data).toEqual([]);
+    } finally {
+      await clients.trekker.from('saved_treks').delete().eq('user_id', uid('trekker')).eq('trek_id', kedarkantha);
+    }
+  });
+});

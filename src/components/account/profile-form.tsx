@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { updateProfile, type ProfileFormState } from '@/app/account/actions';
+import { FieldError } from '@/components/common/field-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,15 +21,6 @@ interface Props {
 }
 
 const FITNESS_LEVELS = ['1', '2', '3', '4', '5'] as const;
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="text-sm text-destructive">
-      {message}
-    </p>
-  );
-}
 
 export function ProfileForm({ profile }: Props) {
   const [state, action, pending] = useActionState<ProfileFormState, FormData>(updateProfile, { status: 'idle' });

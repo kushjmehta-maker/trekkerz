@@ -1,0 +1,93 @@
+// Small per-user pieces of the otherwise static trek page. Each reads the session, so each
+// renders inside its own <Suspense> boundary and streams in after the cached content.
+import Link from 'next/link';
+import { Bookmark } from 'lucide-react';
+import { acceptAnswer } from '@/app/treks/actions';
+import { Button } from '@/components/ui/button';
+import { isStaff, tierAtLeast } from '@/lib/auth/roles';
+import { getCurrentUser } from '@/lib/auth/session';
+import { t } from '@/lib/i18n';
+import { createClient } from '@/lib/supabase/server';
+import { AnswerForm, AskQuestionForm, ConditionReportForm, SaveTrekButton, SubmitButton } from './community-forms';
+
+const loginHref = (slug: string, anchor: string) => `/login?next=${encodeURIComponent(`/treks/${slug}#${anchor}`)}`;
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+export async function SaveTrekIsland({ trekId, slug }: { trekId: string; slug: string }) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <Button asChild size="sm" variant="outline">
+        <Link href={loginHref(slug, 'top')}>
+          <Bookmark aria-hidden="true" />
+          {t('trekPage.signInToSave')}
+        </Link>
+      </Button>
+    );
+  }
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('saved_treks')
+    .select('trek_id')
+    .eq('user_id', user.id)
+    .eq('trek_id', trekId)
+    .maybeSingle();
+  return <SaveTrekButton trekId={trekId} saved={Boolean(data)} />;
+}
+
+function SignInPrompt({ slug, anchor }: { slug: string; anchor: string }) {
+  return (
+    <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+      <Link href={loginHref(slug, anchor)} className="font-medium text-primary underline-offset-4 hover:underline">
+        {t('nav.signIn')}
+      </Link>{' '}
+      · {t('community.signInToAsk')}
+    </p>
+  );
+}
+
+export async function AskQuestionIsland({ trekId, slug }: { trekId: string; slug: string }) {
+  const user = await getCurrentUser();
+  return user ? <AskQuestionForm trekId={trekId} /> : <SignInPrompt slug={slug} anchor="questions" />;
+}
+
+export async function ReportConditionsIsland({ trekId, slug }: { trekId: string; slug: string }) {
+  const user = await getCurrentUser();
+  return user ? (
+    <ConditionReportForm trekId={trekId} defaultDate={todayIso()} />
+  ) : (
+    <SignInPrompt slug={slug} anchor="conditions" />
+  );
+}
+
+export async function AnswerIsland({ questionId, slug }: { questionId: string; slug: string }) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <Link
+        href={loginHref(slug, 'questions')}
+        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {t('community.signInToAnswer')}
+      </Link>
+    );
+  }
+  return <AnswerForm questionId={questionId} />;
+}
+
+/** Shown to the question's author, trail experts and moderators. The database enforces the same rule. */
+export async function AcceptAnswerIsland({ answerId, questionAuthorId }: { answerId: string; questionAuthorId: string | null }) {
+  const user = await getCurrentUser();
+  const allowed =
+    user && (user.id === questionAuthorId || isStaff(user.roles) || tierAtLeast(user.profile.tier, 'trail_expert'));
+  if (!allowed) return null;
+  return (
+    <form action={acceptAnswer}>
+      <input type="hidden" name="answerId" value={answerId} />
+      <SubmitButton size="xs" variant="ghost" pendingLabel={t('community.posting')}>
+        {t('community.accept')}
+      </SubmitButton>
+    </form>
+  );
+}

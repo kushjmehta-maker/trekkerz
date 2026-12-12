@@ -607,9 +607,9 @@ isOneToOne: false
                   ]
                 },"treks": {
                   Row: {
-                    "access_text": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"difficulty": number,"distance_km": number | null,"duration_days": number | null,"id": string,"is_sample": boolean,"max_altitude_m": number | null,"medical_help_text": string | null,"name": string,"network_text": string | null,"permits_text": string | null,"region_id": string,"route": unknown,"safety_notes": string | null,"search": unknown,"slug": string,"start_point": unknown,"start_point_name": string | null,"status": Database["public"]['Enums']["trek_status"],"summary": string,"updated_at": string
+                    "access_text": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"difficulty": number,"distance_km": number | null,"duration_days": number | null,"id": string,"is_sample": boolean,"max_altitude_m": number | null,"medical_help_text": string | null,"name": string,"network_text": string | null,"permits_text": string | null,"region_id": string,"route": unknown,"safety_notes": string | null,"search": unknown,"slug": string,"start_point": unknown,"start_point_name": string | null,"status": Database["public"]['Enums']["trek_status"],"summary": string,"updated_at": string,"route_geojson": Json | null,"start_lnglat": Json | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "route_geojson" | "start_lnglat"
                   Insert: {
                     "access_text"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"difficulty": number,"distance_km"?: number | null,"duration_days"?: number | null,"id"?: string,"is_sample"?: boolean,"max_altitude_m"?: number | null,"medical_help_text"?: string | null,"name": string,"network_text"?: string | null,"permits_text"?: string | null,"region_id": string,"route"?: unknown,"safety_notes"?: string | null,"search"?: never,"slug": string,"start_point"?: unknown,"start_point_name"?: string | null,"status"?: Database["public"]['Enums']["trek_status"],"summary"?: string,"updated_at"?: string
                   }
@@ -669,7 +669,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "route_geojson":
+{ Args: { "t": Omit<Database["public"]['Tables']["treks"]['Row'], Database["public"]['Tables']["treks"]['ComputedFields']> }; Returns: Json
+                           },
+"start_lnglat":
+{ Args: { "t": Omit<Database["public"]['Tables']["treks"]['Row'], Database["public"]['Tables']["treks"]['ComputedFields']> }; Returns: Json
+                           }
           }
           Enums: {
             "batch_status": "open"|"full"|"closed"|"cancelled","cert_type": "bmc"|"amc"|"wfr"|"other","completion_status": "pending"|"completed"|"no_show","evidence_type": "gpx"|"certificate"|"booking"|"photo","gear_partner_type": "rental"|"retail","media_type": "photo"|"video_link","payment_mode": "deposit"|"full","payment_status": "pending"|"paid"|"failed"|"refunded","report_status": "open"|"resolved"|"dismissed","revision_status": "pending"|"approved"|"rejected","staff_role": "operator_admin"|"moderator"|"admin","trek_status": "draft"|"published"|"archived","user_tier": "member"|"trekker"|"verified_trekker"|"trail_expert","verification_status": "self"|"pending"|"verified"|"rejected"

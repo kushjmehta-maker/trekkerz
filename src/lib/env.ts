@@ -14,6 +14,10 @@ export const supabasePublishableKey = () =>
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 
+/** MapLibre style JSON. Defaults to OpenFreeMap (OpenStreetMap data, no API key). */
+export const mapStyleUrl = () =>
+  process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty';
+
 export const googleAuthEnabled = () => process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === 'true';
 
 /** Password sign-in as seeded test users; never available in production builds. */
