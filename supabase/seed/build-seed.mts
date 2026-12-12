@@ -317,6 +317,7 @@ section(
       end_date: l.end,
       max_altitude_m: trekBySlug.get(l.trek)!.maxAltitudeM,
       evidence_type: l.evidenceType,
+      evidence_path: l.evidenceFile ? `${userId(l.user)}/${l.evidenceFile}` : null,
       verification_status: l.status,
       verified_by: l.status === 'verified' ? userId('moderator') : null,
       verified_at: l.status === 'verified' ? raw('now()') : null,

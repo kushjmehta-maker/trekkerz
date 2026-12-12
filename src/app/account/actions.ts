@@ -1,7 +1,8 @@
 'use server';
 
-import { refresh } from 'next/cache';
+import { refresh, updateTag } from 'next/cache';
 import { getCurrentUser } from '@/lib/auth/session';
+import { profileHandleTag, profileTag } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -56,6 +57,9 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
     return { status: 'error', message: t('account.saveFailed'), values: submitted };
   }
 
+  // The old handle's cached page and a cached "not found" for the new one both need to go.
+  updateTag(profileTag(user.id));
+  updateTag(profileHandleTag(parsed.data.handle));
   refresh();
   return { status: 'saved', message: t('account.saved'), values: profileToForm(parsed.data) };
 }

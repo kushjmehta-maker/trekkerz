@@ -19,6 +19,7 @@ export async function UserMenu() {
   return (
     <UserMenuDropdown
       displayName={user.profile.display_name}
+      handle={user.profile.handle}
       avatarUrl={user.profile.avatar_url}
       tier={user.profile.tier}
       showOperator={canAccessArea(user.roles, 'operator')}

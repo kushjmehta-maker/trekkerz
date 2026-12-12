@@ -120,6 +120,9 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/admin` | Moderation overview with queue counts |
 | `/admin/revisions`, `/admin/revisions/[id]`, `/admin/drafts/[id]` | Trail experts and moderators: review edits as a field-by-field diff, and publish or reject new pages |
 | `/admin/logs`, `/admin/certifications` | Moderators: verify trek logs and certificates, with signed links to private evidence |
+| `/account/logbook` | Your logbook: stats, add past treks with optional evidence, send self-reported treks for verification, certificates |
+| `/u/[handle]` | Public profile: tier, stats, badges, contributions, verified certificates and trek history. Shareable, not indexed. |
+| `/u/[handle]/cv.pdf` | Downloadable trek CV (PDF) |
 
 ## How it fits together
 
@@ -156,6 +159,19 @@ Trust rules already enforced in the database:
   `review_trek_draft`), which check the reviewer's role and refuse self-review.
 - Tiers are recomputed by triggers when logs or certificates change: 1 log makes a Trekker;
   3 verified logs or a verified BMC/AMC certificate make a Verified Trekker.
+
+### Logbook and verification
+
+1. Any signed-in user logs a past trek at `/account/logbook`. Without evidence it is **self-reported**.
+2. Attaching a certificate, GPX track or photo (stored privately) sends it to `/admin/logs` as
+   **pending**. Certificates (BMC, AMC, WFR) go to `/admin/certifications`.
+3. A moderator verifies or rejects it. Tiers update automatically: 1 log makes a Trekker; 3 verified
+   logs or a verified BMC/AMC make a Verified Trekker.
+4. The public profile and trek CV show each trek's status, so self-reported treks are never passed
+   off as verified.
+
+Abandoned uploads (a file chosen but the form never submitted) stay in the `evidence` bucket. They
+are private and harmless, but a periodic clean-up job is a good idea once usage grows.
 
 ### Contributing trek data
 

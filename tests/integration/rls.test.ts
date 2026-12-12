@@ -378,7 +378,15 @@ describe('contributions and tiers', () => {
       for (const [i, trek] of ['kedarkantha', 'brahmatal', 'dayara-bugyal'].entries()) {
         const log = await clients.member
           .from('trek_logs')
-          .insert({ user_id: uid('member'), trek_id: seedId(`trek:${trek}`), start_date: `2025-0${i + 1}-01`, end_date: `2025-0${i + 1}-05`, verification_status: 'pending' })
+          .insert({
+            user_id: uid('member'),
+            trek_id: seedId(`trek:${trek}`),
+            start_date: `2025-0${i + 1}-01`,
+            end_date: `2025-0${i + 1}-05`,
+            verification_status: 'pending',
+            evidence_type: 'photo',
+            evidence_path: `${uid('member')}/rls-test-${i}.jpg`,
+          })
           .select('id')
           .single();
         ids.push(log.data!.id);
@@ -397,5 +405,66 @@ describe('contributions and tiers', () => {
       await clients.admin.from('trek_logs').delete().in('id', ids);
       expect(await tier()).toBe('member');
     }
+  });
+});
+
+describe('logbook', () => {
+  const kedarkantha = seedId('trek:kedarkantha');
+
+  it("only accepts evidence from the owner's own folder, and pending logs need evidence", async () => {
+    const base = { user_id: uid('trekker'), trek_id: kedarkantha, start_date: '2024-01-01', end_date: '2024-01-04' };
+
+    const foreign = await clients.trekker
+      .from('trek_logs')
+      .insert({ ...base, verification_status: 'pending', evidence_type: 'certificate', evidence_path: `${uid('verified')}/their-cert.pdf` });
+    expect(foreign.error?.code).toBe('42501');
+
+    const noEvidence = await clients.trekker.from('trek_logs').insert({ ...base, verification_status: 'pending' });
+    expect(noEvidence.error?.code).toBe('23514');
+
+    const tooLong = await clients.trekker.from('trek_logs').insert({ ...base, end_date: '2024-06-01' });
+    expect(tooLong.error?.code).toBe('23514');
+
+    const cert = await clients.trekker
+      .from('certifications')
+      .insert({ user_id: uid('trekker'), type: 'bmc', issuer: 'RLS test institute', file_path: `${uid('member')}/x.pdf` });
+    expect(cert.error?.code).toBe('42501');
+  });
+
+  it('shows pending certificates only to their owner and moderators', async () => {
+    const created = await clients.trekker
+      .from('certifications')
+      .insert({ user_id: uid('trekker'), type: 'wfr', issuer: 'RLS test institute', file_path: `${uid('trekker')}/rls-cert.pdf` })
+      .select('id, verification_status')
+      .single();
+    expect(created.error).toBeNull();
+    expect(created.data!.verification_status).toBe('pending');
+    const id = created.data!.id;
+
+    try {
+      expect((await anon.from('certifications').select('id').eq('id', id)).data).toEqual([]);
+      expect((await clients.member.from('certifications').select('id').eq('id', id)).data).toEqual([]);
+      expect((await clients.moderator.from('certifications').select('id').eq('id', id)).data).toHaveLength(1);
+
+      const relocate = await clients.trekker
+        .from('certifications')
+        .update({ file_path: `${uid('verified')}/their-cert.pdf` })
+        .eq('id', id);
+      expect(relocate.error?.code).toBe('42501');
+    } finally {
+      await clients.trekker.from('certifications').delete().eq('id', id);
+    }
+  });
+
+  it('exposes contribution counts, not contributions, to anyone', async () => {
+    const counts = await anon.rpc('contribution_counts', { p_user_id: uid('member') }).single();
+    expect(counts.error).toBeNull();
+    const answers = await anon.from('answers').select('id', { count: 'exact', head: true }).eq('user_id', uid('member'));
+    expect(counts.data!.answers).toBe(answers.count);
+    expect(Object.keys(counts.data!).sort()).toEqual(
+      ['accepted_answers', 'answers', 'approved_edits', 'condition_reports', 'published_pages', 'questions', 'verified_gpx'],
+    );
+    // Revisions themselves stay private to their editor and reviewers.
+    expect((await anon.from('trek_revisions').select('id').limit(1)).data).toEqual([]);
   });
 });

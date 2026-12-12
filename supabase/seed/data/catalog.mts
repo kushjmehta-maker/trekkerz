@@ -199,11 +199,13 @@ export interface SeedLog {
   end: string;
   status: 'self' | 'pending' | 'verified';
   evidenceType: 'gpx' | 'certificate' | 'booking' | 'photo' | null;
+  /** File in the owner's evidence folder, uploaded by upload-files.mts. Pending logs need one. */
+  evidenceFile?: string;
 }
 
 export const trekLogs: SeedLog[] = [
   { key: 'trekker-kareri', user: 'trekker', trek: 'kareri-lake', start: '2025-10-10', end: '2025-10-12', status: 'self', evidenceType: null },
-  { key: 'trekker-beaskund', user: 'trekker', trek: 'beas-kund', start: '2026-05-16', end: '2026-05-19', status: 'pending', evidenceType: 'photo' },
+  { key: 'trekker-beaskund', user: 'trekker', trek: 'beas-kund', start: '2026-05-16', end: '2026-05-19', status: 'pending', evidenceType: 'certificate', evidenceFile: 'beas-kund-certificate.pdf' },
   { key: 'verified-kedarkantha', user: 'verified', trek: 'kedarkantha', start: '2024-12-20', end: '2024-12-25', status: 'verified', evidenceType: 'certificate' },
   { key: 'verified-brahmatal', user: 'verified', trek: 'brahmatal', start: '2025-01-15', end: '2025-01-20', status: 'verified', evidenceType: 'certificate' },
   { key: 'verified-hampta', user: 'verified', trek: 'hampta-pass', start: '2025-06-10', end: '2025-06-14', status: 'verified', evidenceType: 'gpx' },

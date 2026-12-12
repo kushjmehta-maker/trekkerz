@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ClipboardCheck, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { BookOpen, ClipboardCheck, IdCard, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { signOut } from '@/app/auth/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { t } from '@/lib/i18n';
 
 interface Props {
   displayName: string;
+  handle: string;
   avatarUrl: string | null;
   tier: Tier;
   showOperator: boolean;
@@ -34,7 +35,7 @@ function initials(name: string) {
     .join('');
 }
 
-export function UserMenuDropdown({ displayName, avatarUrl, tier, showOperator, showAdmin, showReview }: Props) {
+export function UserMenuDropdown({ displayName, handle, avatarUrl, tier, showOperator, showAdmin, showReview }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -56,6 +57,18 @@ export function UserMenuDropdown({ displayName, avatarUrl, tier, showOperator, s
           <Link href="/account">
             <UserRound aria-hidden="true" />
             {t('nav.account')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/logbook">
+            <BookOpen aria-hidden="true" />
+            {t('nav.logbook')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/u/${handle}`}>
+            <IdCard aria-hidden="true" />
+            {t('nav.publicProfile')}
           </Link>
         </DropdownMenuItem>
         {showOperator ? (

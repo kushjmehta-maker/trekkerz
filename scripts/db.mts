@@ -41,7 +41,7 @@ switch (task) {
   case 'seed':
     node('supabase/seed/build-seed.mts');
     supabase(['db', 'query', '--yes', '--file', 'supabase/seed.sql']);
-    node('supabase/seed/upload-gpx.mts');
+    node('supabase/seed/upload-files.mts');
     break;
   case 'advisors':
     supabase(['db', 'advisors', '--type', 'all', '--level', 'warn']);

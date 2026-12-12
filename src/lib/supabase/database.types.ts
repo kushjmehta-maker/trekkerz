@@ -675,7 +675,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_trek_draft":
+            "contribution_counts":
+{ Args: { "p_user_id": string }; Returns: {
+              "accepted_answers": number,"answers": number,"approved_edits": number,"condition_reports": number,"published_pages": number,"questions": number,"verified_gpx": number
+            }[]
+                           },
+"create_trek_draft":
 { Args: { "p_days": Json,"p_trek": Json }; Returns: Json
                            },
 "review_revision":

@@ -8,3 +8,4 @@ export const tags = {
 } as const;
 
 export const profileTag = (userId: string) => `profile:${userId}`;
+export const profileHandleTag = (handle: string) => `profile-handle:${handle}`;

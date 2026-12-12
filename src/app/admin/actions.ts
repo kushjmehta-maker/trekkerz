@@ -34,7 +34,7 @@ export async function reviewRevisionAction(_prev: DecisionState, formData: FormD
   const supabase = await createClient();
   const { data: revision } = await supabase
     .from('trek_revisions')
-    .select('treks(slug)')
+    .select('editor_id, treks(slug)')
     .eq('id', parsed.data.id)
     .maybeSingle();
   const { error } = await supabase.rpc('review_revision', {
@@ -47,6 +47,7 @@ export async function reviewRevisionAction(_prev: DecisionState, formData: FormD
   if (parsed.data.decision === 'approve' && revision?.treks) {
     updateTag(tags.trek(revision.treks.slug));
     updateTag(tags.treks);
+    updateTag(profileTag(revision.editor_id));
   }
   redirect('/admin/revisions?done=1');
 }
@@ -58,13 +59,17 @@ export async function reviewDraftAction(_prev: DecisionState, formData: FormData
   if (!user || !canReviewContent(user.roles, user.profile.tier)) return notAllowed;
 
   const supabase = await createClient();
+  const { data: draft } = await supabase.from('treks').select('created_by').eq('id', parsed.data.id).maybeSingle();
   const { error } = await supabase.rpc('review_trek_draft', {
     p_trek_id: parsed.data.id,
     p_publish: parsed.data.decision === 'approve',
     p_note: parsed.data.note ?? undefined,
   });
   if (error) return { status: 'error', message: databaseMessage(error) };
-  if (parsed.data.decision === 'approve') updateTag(tags.treks);
+  if (parsed.data.decision === 'approve') {
+    updateTag(tags.treks);
+    if (draft?.created_by) updateTag(profileTag(draft.created_by));
+  }
   redirect('/admin/revisions?done=1');
 }
 

@@ -85,7 +85,7 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 | `/`, `/login`, `/auth/*`, `/account` | all / signed-in | 1 |
 | `/treks`, `/treks/[slug]`, `/compare/[a-vs-b]`, `/regions/[slug]`, `sitemap.xml` | public | 2 |
 | `/contribute/new`, `/treks/[slug]/edit`, `/admin/revisions`, `/admin/drafts/[id]`, `/admin/logs`, `/admin/certifications` | verified+ / trail expert, moderator | 3 |
-| `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public | 4 |
+| `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public (shareable, `noindex`) | 4 |
 | `/operators/[slug]`, `/treks/[slug]/operators`, `/operator/*` | public / operator_admin | 5 |
 | `/book/[batchId]`, `/account/bookings`, `/api/payments/razorpay/webhook` | signed-in / server | 6 |
 | `/next-trek` | all | 7 |
@@ -115,10 +115,19 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 
 - **Who reviews what:** trail experts and moderators review trek edits and new trek pages. Only moderators and admins verify trek logs and certificates. Nobody can review their own contribution.
 - **Applying edits:** approved revisions are applied by `public.review_revision`, a security definer function that copies whitelisted fields and replaces the day-by-day itinerary in one transaction. New trek pages are created as `draft` by `public.create_trek_draft` (verified trekkers only, at most 5 pending) and published or archived by `public.review_trek_draft`.
-- **GPX:** parsed in the browser for an instant preview (`@tmcw/togeojson`), uploaded straight to the user's own folder in the private `gpx` bucket, then downloaded and parsed again on the server (`@xmldom/xmldom`) before it is stored. Limits: 5 MB, up to 5,000 stored points, and the track must pass within 50 km of the trek's start. A track becomes public only when its revision is approved.
+- **GPX:** parsed in the browser for an instant preview (`@tmcw/togeojson`), uploaded straight to the user's own folder in the `gpx` bucket (public URLs with unguessable paths), then downloaded and parsed again on the server (`@xmldom/xmldom`) before it is stored. Limits: 5 MB, up to 5,000 stored points, and the track must pass within 50 km of the trek's start. A track becomes public only when its revision is approved.
 - **Tiers:** recomputed by triggers on `trek_logs` and `certifications`. One self-reported log makes you a Trekker. Three verified logs, or a verified Basic or Advanced Mountaineering Course certificate, make you a Verified Trekker. Trail Expert is granted by an admin (milestone 9), never automatically.
 - **Edit conflicts:** each revision records the trek's `updated_at` when it was proposed; the review page warns when the trek has changed since.
 - **Forms:** server actions echo the submitted values on validation errors. Native selects are keyed on that value so React remounts them with it.
+
+## Decisions made during milestone 4
+
+- **Evidence:** files go straight from the browser to the private `evidence` bucket under `<user id>/<uuid>.<ext>` (JPG, PNG, WebP, PDF or GPX, up to 10 MB). The server checks the file exists before saving, and a database trigger (`guard_evidence_path`) refuses records that point at someone else's folder, so nobody can submit another trekker's certificate. Moderators open files through 10-minute signed links.
+- **Log states:** a log without evidence is `self` (self-reported). Adding evidence moves it to `pending` (a check constraint requires evidence or a booking for `pending`). Rejected logs can get new evidence and go back to `pending`. Verified logs are locked. Trips are limited to 90 days and must have started.
+- **Stats:** treks logged, verified treks, days on trail (inclusive calendar days), regions and highest point. Rejected logs are ignored; self-reported ones count but are labelled everywhere.
+- **Badges** reward contributions and verified experience only, never altitude: Pathfinder (new trek page), Trail editor (approved edit), Cartographer (verified GPX), Helpful guide (accepted answer), Trail reporter (3 condition reports), Three verified treks, and Course certified (verified BMC, AMC or WFR). Counts come from `public.contribution_counts`, a definer function that returns numbers only, because revisions are private.
+- **Public profile** (`/u/[handle]`): shareable but `noindex`, since people did not sign up to appear in search results. Cached per handle and per user; logbook, profile and moderation actions invalidate it at once, and Q&A counts catch up within minutes.
+- **Trek CV:** `pdf-lib` with the built-in Helvetica fonts (no font files, about 2 KB per page). Text is converted to WinAnsi; names in scripts Helvetica cannot draw (for example Devanagari) fall back to the handle. Long logbooks paginate with a repeated table header.
 
 ## Milestones
 
@@ -127,7 +136,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 1. ✅ **Foundation:** scaffold, design system and layout (mobile-first), Supabase clients and session proxy, **full schema + RLS + storage migrations**, email OTP + Google login, profile auto-creation and edit (Zod), tier/role guards with gated `/operator` and `/admin` placeholders, i18n strings, money helpers, and a seed script (2 regions, 12 treks, 4 operators + safety, 10 batches, 3 GPX, 20 gear items, 3 partners, one test user per role). Includes a dev-only password login, controlled by an env flag, so you can sign in as seeded test users.
 2. ✅ **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
 3. ✅ **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
-4. **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (PDF library to be approved then).
+4. ✅ **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (`pdf-lib`).
 5. **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
 6. **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
 7. **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.

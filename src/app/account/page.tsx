@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { BookOpen } from 'lucide-react';
 import { Contributions } from '@/components/account/contributions';
 import { ProfileForm } from '@/components/account/profile-form';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { requireUser } from '@/lib/auth/session';
@@ -67,6 +69,24 @@ async function AccountContent() {
               </dd>
             </div>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h2 className="font-semibold">{t('logbook.title')}</h2>
+          <CardDescription>{t('logbook.accountBody')}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link href="/account/logbook">
+              <BookOpen aria-hidden="true" />
+              {t('logbook.open')}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={`/u/${user.profile.handle}`}>{t('logbook.viewProfile')}</Link>
+          </Button>
         </CardContent>
       </Card>
 

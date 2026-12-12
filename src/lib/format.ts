@@ -47,6 +47,13 @@ export function formatDate(value: string): string {
   }).format(new Date(value));
 }
 
+const dateRange = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Compact range for date-only strings: "10–14 Jun 2025", "28 May – 2 Jun 2025". */
+export function formatDateRange(start: string, end: string): string {
+  return dateRange.formatRange(new Date(start), new Date(end));
+}
+
 export function formatKm(km: number): string {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(km);
 }

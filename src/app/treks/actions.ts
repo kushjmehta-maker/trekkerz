@@ -3,7 +3,7 @@
 import { refresh, updateTag } from 'next/cache';
 import { tierAtLeast, isStaff } from '@/lib/auth/roles';
 import { getCurrentUser } from '@/lib/auth/session';
-import { tags } from '@/lib/data/tags';
+import { profileTag, tags } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -82,6 +82,7 @@ export async function answerQuestion(_prev: CommunityFormState, formData: FormDa
     return failed(values);
   }
   updateTag(tags.community(question.trek_id));
+  updateTag(profileTag(user.id));
   return { status: 'success', message: t('community.answered') };
 }
 
@@ -94,7 +95,7 @@ export async function acceptAnswer(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data: answer } = await supabase
     .from('answers')
-    .select('id, question_id, questions(trek_id, user_id)')
+    .select('id, question_id, user_id, questions(trek_id, user_id)')
     .eq('id', parsed.data.answerId)
     .maybeSingle();
   if (!answer?.questions) return;
@@ -115,6 +116,7 @@ export async function acceptAnswer(formData: FormData): Promise<void> {
     return;
   }
   updateTag(tags.community(answer.questions.trek_id));
+  updateTag(profileTag(answer.user_id));
 }
 
 export async function addConditionReport(_prev: CommunityFormState, formData: FormData): Promise<CommunityFormState> {
@@ -140,6 +142,7 @@ export async function addConditionReport(_prev: CommunityFormState, formData: Fo
     return failed(values);
   }
   updateTag(tags.community(parsed.data.trekId));
+  updateTag(profileTag(user.id));
   return { status: 'success', message: t('community.reportPosted') };
 }
 
