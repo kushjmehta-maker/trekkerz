@@ -100,6 +100,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload the sample GPX files |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
+| `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
 
 To change the schema, add a migration (`npx supabase migration new <name>`), then run
 `npm run db:migrate && npm run db:types`.
@@ -113,6 +114,12 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/compare/[a]-vs-[b]` | Two treks side by side, with plain-language differences. Slugs are alphabetical; the other order redirects. |
 | `/regions/[slug]` | Treks in a region and its emergency numbers |
 | `/sitemap.xml`, `/robots.txt` | Generated. Sample treks are `noindex` and left out of the sitemap. |
+| `/treks/[slug]/edit` | Verified trekkers suggest an edit (facts, itinerary, network, permits, GPX upload with preview) |
+| `/contribute/new` | Verified trekkers add a new trek page; it stays a draft until reviewed |
+| `/account#contributions` | Your edits and new pages with their review status and reviewer note |
+| `/admin` | Moderation overview with queue counts |
+| `/admin/revisions`, `/admin/revisions/[id]`, `/admin/drafts/[id]` | Trail experts and moderators: review edits as a field-by-field diff, and publish or reject new pages |
+| `/admin/logs`, `/admin/certifications` | Moderators: verify trek logs and certificates, with signed links to private evidence |
 
 ## How it fits together
 
@@ -145,6 +152,19 @@ Trust rules already enforced in the database:
 - Operator ratings count verified reviews only.
 - Operators cannot verify or sponsor themselves.
 - Privileged changes are written to `audit_log`.
+- Trek edits and new pages go live only through the review functions (`review_revision`,
+  `review_trek_draft`), which check the reviewer's role and refuse self-review.
+- Tiers are recomputed by triggers when logs or certificates change: 1 log makes a Trekker;
+  3 verified logs or a verified BMC/AMC certificate make a Verified Trekker.
+
+### Contributing trek data
+
+1. A verified trekker opens a trek and taps **Suggest an edit**, or adds a new page from
+   **Account > Contributions**.
+2. A GPX file is parsed in the browser for a preview, uploaded to their private folder, and parsed
+   again on the server (max 5 MB; it must pass within 50 km of the trek start).
+3. A trail expert or moderator reviews the diff at `/admin/revisions` and approves or rejects it
+   with a note. Approval updates the public trek page immediately (cache tags are invalidated).
 
 ## Deployment
 

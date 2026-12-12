@@ -6,3 +6,5 @@ export const tags = {
   trek: (slug: string) => `trek:${slug}`,
   community: (trekId: string) => `trek-community:${trekId}`,
 } as const;
+
+export const profileTag = (userId: string) => `profile:${userId}`;

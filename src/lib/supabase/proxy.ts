@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { supabasePublishableKey, supabaseUrl } from '@/lib/env';
 import type { Database } from './database.types';
 
-const PROTECTED_PREFIXES = ['/account', '/operator', '/admin'];
+const PROTECTED_PREFIXES = ['/account', '/operator', '/admin', '/contribute'];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

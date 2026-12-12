@@ -37,3 +37,8 @@ export const AREA_ROLES: Record<Area, StaffRole[]> = {
 export function canAccessArea(roles: readonly RoleGrant[], area: Area): boolean {
   return hasRole(roles, ...AREA_ROLES[area]);
 }
+
+/** Trail experts and staff review trek edits and new pages. The database enforces the same rule. */
+export function canReviewContent(roles: readonly RoleGrant[], tier: Tier): boolean {
+  return isStaff(roles) || tierAtLeast(tier, 'trail_expert');
+}

@@ -575,14 +575,14 @@ isOneToOne: false
                   ]
                 },"trek_revisions": {
                   Row: {
-                    "created_at": string,"diff": NonNullable<Json>,"editor_id": string,"id": string,"note": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"status": Database["public"]['Enums']["revision_status"],"trek_id": string
+                    "base_updated_at": string | null,"created_at": string,"diff": NonNullable<Json>,"editor_id": string,"gpx_track_id": string | null,"id": string,"note": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewer_id": string | null,"status": Database["public"]['Enums']["revision_status"],"trek_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"diff": NonNullable<Json>,"editor_id": string,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"status"?: Database["public"]['Enums']["revision_status"],"trek_id": string
+                    "base_updated_at"?: string | null,"created_at"?: string,"diff": NonNullable<Json>,"editor_id": string,"gpx_track_id"?: string | null,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"status"?: Database["public"]['Enums']["revision_status"],"trek_id": string
                   }
                   Update: {
-                    "created_at"?: string,"diff"?: NonNullable<Json>,"editor_id"?: string,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"status"?: Database["public"]['Enums']["revision_status"],"trek_id"?: string
+                    "base_updated_at"?: string | null,"created_at"?: string,"diff"?: NonNullable<Json>,"editor_id"?: string,"gpx_track_id"?: string | null,"id"?: string,"note"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewer_id"?: string | null,"status"?: Database["public"]['Enums']["revision_status"],"trek_id"?: string
                   }
                   Relationships: [
                     {
@@ -591,6 +591,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "trek_revisions_gpx_track_id_fkey"
+      columns: ["gpx_track_id"]
+isOneToOne: false
+      referencedRelation: "gpx_tracks"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "trek_revisions_reviewer_id_fkey"
       columns: ["reviewer_id"]
@@ -607,14 +613,14 @@ isOneToOne: false
                   ]
                 },"treks": {
                   Row: {
-                    "access_text": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"difficulty": number,"distance_km": number | null,"duration_days": number | null,"id": string,"is_sample": boolean,"max_altitude_m": number | null,"medical_help_text": string | null,"name": string,"network_text": string | null,"permits_text": string | null,"region_id": string,"route": unknown,"safety_notes": string | null,"search": unknown,"slug": string,"start_point": unknown,"start_point_name": string | null,"status": Database["public"]['Enums']["trek_status"],"summary": string,"updated_at": string,"route_geojson": Json | null,"start_lnglat": Json | null
+                    "access_text": string | null,"best_months": (number)[],"created_at": string,"created_by": string | null,"difficulty": number,"distance_km": number | null,"duration_days": number | null,"id": string,"is_sample": boolean,"max_altitude_m": number | null,"medical_help_text": string | null,"name": string,"network_text": string | null,"permits_text": string | null,"region_id": string,"review_note": string | null,"route": unknown,"safety_notes": string | null,"search": unknown,"slug": string,"start_point": unknown,"start_point_name": string | null,"status": Database["public"]['Enums']["trek_status"],"summary": string,"updated_at": string,"route_geojson": Json | null,"start_lnglat": Json | null
                   }
                   ComputedFields: "route_geojson" | "start_lnglat"
                   Insert: {
-                    "access_text"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"difficulty": number,"distance_km"?: number | null,"duration_days"?: number | null,"id"?: string,"is_sample"?: boolean,"max_altitude_m"?: number | null,"medical_help_text"?: string | null,"name": string,"network_text"?: string | null,"permits_text"?: string | null,"region_id": string,"route"?: unknown,"safety_notes"?: string | null,"search"?: never,"slug": string,"start_point"?: unknown,"start_point_name"?: string | null,"status"?: Database["public"]['Enums']["trek_status"],"summary"?: string,"updated_at"?: string
+                    "access_text"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"difficulty": number,"distance_km"?: number | null,"duration_days"?: number | null,"id"?: string,"is_sample"?: boolean,"max_altitude_m"?: number | null,"medical_help_text"?: string | null,"name": string,"network_text"?: string | null,"permits_text"?: string | null,"region_id": string,"review_note"?: string | null,"route"?: unknown,"safety_notes"?: string | null,"search"?: never,"slug": string,"start_point"?: unknown,"start_point_name"?: string | null,"status"?: Database["public"]['Enums']["trek_status"],"summary"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "access_text"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"difficulty"?: number,"distance_km"?: number | null,"duration_days"?: number | null,"id"?: string,"is_sample"?: boolean,"max_altitude_m"?: number | null,"medical_help_text"?: string | null,"name"?: string,"network_text"?: string | null,"permits_text"?: string | null,"region_id"?: string,"route"?: unknown,"safety_notes"?: string | null,"search"?: never,"slug"?: string,"start_point"?: unknown,"start_point_name"?: string | null,"status"?: Database["public"]['Enums']["trek_status"],"summary"?: string,"updated_at"?: string
+                    "access_text"?: string | null,"best_months"?: (number)[],"created_at"?: string,"created_by"?: string | null,"difficulty"?: number,"distance_km"?: number | null,"duration_days"?: number | null,"id"?: string,"is_sample"?: boolean,"max_altitude_m"?: number | null,"medical_help_text"?: string | null,"name"?: string,"network_text"?: string | null,"permits_text"?: string | null,"region_id"?: string,"review_note"?: string | null,"route"?: unknown,"safety_notes"?: string | null,"search"?: never,"slug"?: string,"start_point"?: unknown,"start_point_name"?: string | null,"status"?: Database["public"]['Enums']["trek_status"],"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -669,7 +675,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "route_geojson":
+            "create_trek_draft":
+{ Args: { "p_days": Json,"p_trek": Json }; Returns: Json
+                           },
+"review_revision":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_revision_id": string }; Returns: Database["public"]['Enums']["revision_status"]
+                           },
+"review_trek_draft":
+{ Args: { "p_note"?: string,"p_publish": boolean,"p_trek_id": string }; Returns: Database["public"]['Enums']["trek_status"]
+                           },
+"route_geojson":
 { Args: { "t": Omit<Database["public"]['Tables']["treks"]['Row'], Database["public"]['Tables']["treks"]['ComputedFields']> }; Returns: Json
                            },
 "start_lnglat":

@@ -84,7 +84,7 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 | --- | --- | --- |
 | `/`, `/login`, `/auth/*`, `/account` | all / signed-in | 1 |
 | `/treks`, `/treks/[slug]`, `/compare/[a-vs-b]`, `/regions/[slug]`, `sitemap.xml` | public | 2 |
-| `/contribute/new`, `/treks/[slug]/edit`, `/admin/queue/*` | verified+ / moderator | 3 |
+| `/contribute/new`, `/treks/[slug]/edit`, `/admin/revisions`, `/admin/drafts/[id]`, `/admin/logs`, `/admin/certifications` | verified+ / trail expert, moderator | 3 |
 | `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public | 4 |
 | `/operators/[slug]`, `/treks/[slug]/operators`, `/operator/*` | public / operator_admin | 5 |
 | `/book/[batchId]`, `/account/bookings`, `/api/payments/razorpay/webhook` | signed-in / server | 6 |
@@ -111,13 +111,22 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Dependencies:** `@tmcw/togeojson` moved to milestone 3, where GPX uploads are actually parsed. Milestone 2 only displays stored GeoJSON. Added `react-is` (a Recharts peer dependency).
 - **Performance:** first load is about 200 KB of compressed JS and 33 KB of HTML, with CLS 0 and LCP of about 1.0 to 1.4 s. Lighthouse performance could not be measured reliably on the development machine (load average 17+; even `/login` scored 68), so the formal ≥85 check stays in milestone 10.
 
+## Decisions made during milestone 3
+
+- **Who reviews what:** trail experts and moderators review trek edits and new trek pages. Only moderators and admins verify trek logs and certificates. Nobody can review their own contribution.
+- **Applying edits:** approved revisions are applied by `public.review_revision`, a security definer function that copies whitelisted fields and replaces the day-by-day itinerary in one transaction. New trek pages are created as `draft` by `public.create_trek_draft` (verified trekkers only, at most 5 pending) and published or archived by `public.review_trek_draft`.
+- **GPX:** parsed in the browser for an instant preview (`@tmcw/togeojson`), uploaded straight to the user's own folder in the private `gpx` bucket, then downloaded and parsed again on the server (`@xmldom/xmldom`) before it is stored. Limits: 5 MB, up to 5,000 stored points, and the track must pass within 50 km of the trek's start. A track becomes public only when its revision is approved.
+- **Tiers:** recomputed by triggers on `trek_logs` and `certifications`. One self-reported log makes you a Trekker. Three verified logs, or a verified Basic or Advanced Mountaineering Course certificate, make you a Verified Trekker. Trail Expert is granted by an admin (milestone 9), never automatically.
+- **Edit conflicts:** each revision records the trek's `updated_at` when it was proposed; the review page warns when the trek has changed since.
+- **Forms:** server actions echo the submitted values on validation errors. Native selects are keyed on that value so React remounts them with it.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
 
 1. ✅ **Foundation:** scaffold, design system and layout (mobile-first), Supabase clients and session proxy, **full schema + RLS + storage migrations**, email OTP + Google login, profile auto-creation and edit (Zod), tier/role guards with gated `/operator` and `/admin` placeholders, i18n strings, money helpers, and a seed script (2 regions, 12 treks, 4 operators + safety, 10 batches, 3 GPX, 20 gear items, 3 partners, one test user per role). Includes a dev-only password login, controlled by an env flag, so you can sign in as seeded test users.
 2. ✅ **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
-3. **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
+3. ✅ **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
 4. **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (PDF library to be approved then).
 5. **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
 6. **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.

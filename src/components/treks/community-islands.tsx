@@ -1,7 +1,7 @@
 // Small per-user pieces of the otherwise static trek page. Each reads the session, so each
 // renders inside its own <Suspense> boundary and streams in after the cached content.
 import Link from 'next/link';
-import { Bookmark } from 'lucide-react';
+import { Bookmark, PencilLine } from 'lucide-react';
 import { acceptAnswer } from '@/app/treks/actions';
 import { Button } from '@/components/ui/button';
 import { isStaff, tierAtLeast } from '@/lib/auth/roles';
@@ -89,5 +89,19 @@ export async function AcceptAnswerIsland({ answerId, questionAuthorId }: { answe
         {t('community.accept')}
       </SubmitButton>
     </form>
+  );
+}
+
+/** Verified Trekkers and above can propose edits; everyone else sees nothing. */
+export async function SuggestEditIsland({ slug }: { slug: string }) {
+  const user = await getCurrentUser();
+  if (!user || !tierAtLeast(user.profile.tier, 'verified_trekker')) return null;
+  return (
+    <Button asChild size="sm" variant="ghost">
+      <Link href={`/treks/${slug}/edit`}>
+        <PencilLine aria-hidden="true" />
+        {t('contribute.suggestEdit')}
+      </Link>
+    </Button>
   );
 }

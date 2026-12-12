@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { ClipboardCheck, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
 import { signOut } from '@/app/auth/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ interface Props {
   tier: Tier;
   showOperator: boolean;
   showAdmin: boolean;
+  showReview: boolean;
 }
 
 function initials(name: string) {
@@ -33,7 +34,7 @@ function initials(name: string) {
     .join('');
 }
 
-export function UserMenuDropdown({ displayName, avatarUrl, tier, showOperator, showAdmin }: Props) {
+export function UserMenuDropdown({ displayName, avatarUrl, tier, showOperator, showAdmin, showReview }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -62,6 +63,14 @@ export function UserMenuDropdown({ displayName, avatarUrl, tier, showOperator, s
             <Link href="/operator">
               <Store aria-hidden="true" />
               {t('nav.operator')}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {showReview ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin/revisions">
+              <ClipboardCheck aria-hidden="true" />
+              {t('review.reviewEdits')}
             </Link>
           </DropdownMenuItem>
         ) : null}

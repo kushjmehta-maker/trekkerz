@@ -1,5 +1,5 @@
 // Database tasks against the Supabase project in SUPABASE_DB_URL.
-// Usage: node --env-file=.env.local scripts/db.mts <migrate|seed|advisors|types>
+// Usage: node --env-file=.env.local scripts/db.mts <migrate|seed|advisors|types|query "<sql>">
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,7 +52,16 @@ switch (task) {
     console.log('Wrote src/lib/supabase/database.types.ts');
     break;
   }
+  case 'query': {
+    const sql = process.argv[3];
+    if (!sql) {
+      console.error('Usage: scripts/db.mts query "<single SQL statement>"');
+      process.exit(1);
+    }
+    supabase(['db', 'query', '--yes', sql]);
+    break;
+  }
   default:
-    console.error('Usage: scripts/db.mts <migrate|seed|advisors|types>');
+    console.error('Usage: scripts/db.mts <migrate|seed|advisors|types|query>');
     process.exit(1);
 }

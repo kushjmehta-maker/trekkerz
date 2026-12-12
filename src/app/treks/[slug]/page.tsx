@@ -6,7 +6,7 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { SampleBanner } from '@/components/common/sample-banner';
 import { JsonLd } from '@/components/seo/json-ld';
 import { ConditionReports, Questions } from '@/components/treks/community';
-import { SaveTrekIsland } from '@/components/treks/community-islands';
+import { SaveTrekIsland, SuggestEditIsland } from '@/components/treks/community-islands';
 import { KeyFacts } from '@/components/treks/key-facts';
 import { SafetyBlock } from '@/components/treks/safety-block';
 import { GearList, GettingThere, Itinerary, MapSection, ProfileSection, Section } from '@/components/treks/trek-sections';
@@ -90,9 +90,14 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
               <Badge variant="secondary">{trek.regionName}</Badge>
             </div>
           </div>
-          <Suspense fallback={<Skeleton className="h-8 w-28 rounded-md" />}>
-            <SaveTrekIsland trekId={trek.id} slug={trek.slug} />
-          </Suspense>
+          <div className="flex flex-wrap gap-2">
+            <Suspense fallback={<Skeleton className="h-8 w-28 rounded-md" />}>
+              <SaveTrekIsland trekId={trek.id} slug={trek.slug} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <SuggestEditIsland slug={trek.slug} />
+            </Suspense>
+          </div>
         </div>
         <p className="text-lg text-muted-foreground">{trek.summary}</p>
       </header>

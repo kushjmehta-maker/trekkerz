@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Contributions } from '@/components/account/contributions';
 import { ProfileForm } from '@/components/account/profile-form';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
@@ -94,6 +95,8 @@ async function AccountContent() {
           )}
         </CardContent>
       </Card>
+
+      <Contributions userId={user.id} tier={user.profile.tier} />
 
       <Card>
         <CardHeader>

@@ -301,3 +301,101 @@ describe('community', () => {
     }
   });
 });
+
+describe('contributions and tiers', () => {
+  const kedarkantha = seedId('trek:kedarkantha');
+  const expertClient = () => clients.admin; // re-assigned below once signed in
+  void expertClient;
+
+  async function signIn(user: string) {
+    const client = newClient();
+    const { error } = await client.auth.signInWithPassword({ email: `${user}@trekkerz.test`, password });
+    if (error) throw error;
+    return client;
+  }
+
+  it('applies an approved edit, and never lets editors review their own work', async () => {
+    const expert = await signIn('expert');
+    const before = await anon.from('treks').select('network_text').eq('id', kedarkantha).single();
+
+    const byMember = await clients.member
+      .from('trek_revisions')
+      .insert({ trek_id: kedarkantha, editor_id: uid('member'), diff: { fields: { network_text: 'x' } } });
+    expect(byMember.error).not.toBeNull();
+
+    const proposed = await clients.verified
+      .from('trek_revisions')
+      .insert({ trek_id: kedarkantha, editor_id: uid('verified'), diff: { fields: { network_text: 'RLS test network' } } })
+      .select('id')
+      .single();
+    expect(proposed.error).toBeNull();
+
+    try {
+      const selfReview = await clients.verified.rpc('review_revision', { p_revision_id: proposed.data!.id, p_approve: true });
+      expect(selfReview.error?.code).toBe('42501');
+
+      const approved = await expert.rpc('review_revision', { p_revision_id: proposed.data!.id, p_approve: true, p_note: 'ok' });
+      expect(approved.data).toBe('approved');
+      const after = await anon.from('treks').select('network_text').eq('id', kedarkantha).single();
+      expect(after.data!.network_text).toBe('RLS test network');
+
+      const again = await expert.rpc('review_revision', { p_revision_id: proposed.data!.id, p_approve: false });
+      expect(again.error?.code).toBe('22023');
+    } finally {
+      await clients.admin.from('treks').update({ network_text: before.data!.network_text }).eq('id', kedarkantha);
+      await clients.admin.from('trek_revisions').delete().eq('id', proposed.data!.id);
+      await expert.auth.signOut();
+    }
+  });
+
+  it('keeps new trek pages private until another reviewer publishes them', async () => {
+    const expert = await signIn('expert');
+    const created = await clients.verified.rpc('create_trek_draft', {
+      p_trek: { name: 'RLS Test Trek', region_id: seedId('region:uttarakhand'), summary: 'Draft for tests', difficulty: 2, best_months: [5] },
+      p_days: [{ day_number: 1, title: 'Day one' }],
+    });
+    expect(created.error).toBeNull();
+    const { id, slug } = created.data as { id: string; slug: string };
+
+    try {
+      expect(slug).toMatch(/^rls-test-trek/);
+      expect((await anon.from('treks').select('id').eq('id', id)).data).toEqual([]);
+      expect((await clients.member.rpc('create_trek_draft', { p_trek: { name: 'x' }, p_days: [] })).error?.code).toBe('42501');
+
+      const published = await expert.rpc('review_trek_draft', { p_trek_id: id, p_publish: true });
+      expect(published.data).toBe('published');
+      expect((await anon.from('treks').select('id').eq('id', id)).data).toHaveLength(1);
+    } finally {
+      await clients.admin.from('treks').delete().eq('id', id);
+      await expert.auth.signOut();
+    }
+  });
+
+  it('upgrades tiers from evidence: 1 log makes a trekker, 3 verified logs a verified trekker', async () => {
+    const tier = async () => (await anon.from('profiles').select('tier').eq('user_id', uid('member')).single()).data!.tier;
+    const ids: string[] = [];
+    try {
+      for (const [i, trek] of ['kedarkantha', 'brahmatal', 'dayara-bugyal'].entries()) {
+        const log = await clients.member
+          .from('trek_logs')
+          .insert({ user_id: uid('member'), trek_id: seedId(`trek:${trek}`), start_date: `2025-0${i + 1}-01`, end_date: `2025-0${i + 1}-05`, verification_status: 'pending' })
+          .select('id')
+          .single();
+        ids.push(log.data!.id);
+      }
+      expect(await tier()).toBe('trekker');
+
+      for (const id of ids) {
+        const { error } = await clients.moderator.from('trek_logs').update({ verification_status: 'verified' }).eq('id', id);
+        expect(error).toBeNull();
+      }
+      expect(await tier()).toBe('verified_trekker');
+
+      await clients.moderator.from('trek_logs').update({ verification_status: 'rejected' }).eq('id', ids[0]);
+      expect(await tier()).toBe('trekker');
+    } finally {
+      await clients.admin.from('trek_logs').delete().in('id', ids);
+      expect(await tier()).toBe('member');
+    }
+  });
+});

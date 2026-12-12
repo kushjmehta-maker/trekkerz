@@ -19,11 +19,14 @@
     "db:migrate": "node --env-file=.env.local scripts/db.mts migrate",
     "db:seed": "node --env-file=.env.local scripts/db.mts seed",
     "db:types": "node --env-file=.env.local scripts/db.mts types",
-    "db:advisors": "node --env-file=.env.local scripts/db.mts advisors"
+    "db:advisors": "node --env-file=.env.local scripts/db.mts advisors",
+    "db:query": "node --env-file=.env.local scripts/db.mts query"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tmcw/togeojson": "^7.1.4",
+    "@xmldom/xmldom": "^0.9.12",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.91.0",
