@@ -1,0 +1,223 @@
+// SAMPLE DATA: fictional operators, partners and test users for development only.
+import type { RegionSlug } from './treks.mts';
+
+export interface SeedOperator {
+  slug: string;
+  name: string;
+  description: string;
+  website: string;
+  licenceInfo: string | null;
+  verified: boolean;
+  sponsored: boolean;
+  regions: RegionSlug[];
+  safety: {
+    trekkersPerGuide: number | null;
+    maxBatchSize: number | null;
+    leaderCertifications: string | null;
+    carriesOxygen: boolean | null;
+    carriesSatPhone: boolean | null;
+    firstAidLevel: string | null;
+    insuranceIncluded: boolean | null;
+    cancellationPolicy: string | null;
+  };
+}
+
+export const operators: SeedOperator[] = [
+  {
+    slug: 'ridgeline-trek-co',
+    name: 'Ridgeline Trek Co.',
+    description: 'Fictional sample operator running small-batch treks in Uttarakhand and Himachal.',
+    website: 'https://example.com/ridgeline',
+    licenceInfo: 'Sample state tourism registration. Verify before publishing.',
+    verified: true,
+    sponsored: false,
+    regions: ['uttarakhand', 'himachal-pradesh'],
+    safety: {
+      trekkersPerGuide: 6,
+      maxBatchSize: 16,
+      leaderCertifications: 'BMC, AMC, Wilderness First Responder',
+      carriesOxygen: true,
+      carriesSatPhone: true,
+      firstAidLevel: 'Wilderness First Responder (80 hours)',
+      insuranceIncluded: true,
+      cancellationPolicy: 'Full refund 30+ days before start; 50% between 15 and 30 days; no refund within 15 days.',
+    },
+  },
+  {
+    slug: 'bugyal-trails',
+    name: 'Bugyal Trails',
+    description: 'Fictional sample operator focused on Garhwal winter treks.',
+    website: 'https://example.com/bugyal-trails',
+    licenceInfo: null,
+    verified: false,
+    sponsored: false,
+    regions: ['uttarakhand'],
+    safety: {
+      trekkersPerGuide: 8,
+      maxBatchSize: 20,
+      leaderCertifications: 'BMC',
+      carriesOxygen: true,
+      carriesSatPhone: null,
+      firstAidLevel: 'Wilderness First Aid (16 hours)',
+      insuranceIncluded: null,
+      cancellationPolicy: 'Trek voucher valid for 12 months for cancellations 10+ days before start.',
+    },
+  },
+  {
+    slug: 'snowline-expeditions',
+    name: 'Snowline Expeditions',
+    description: 'Fictional sample operator running Himachal crossover and lake treks.',
+    website: 'https://example.com/snowline',
+    licenceInfo: 'Sample adventure tourism registration. Verify before publishing.',
+    verified: true,
+    sponsored: false,
+    regions: ['himachal-pradesh'],
+    safety: {
+      trekkersPerGuide: 7,
+      maxBatchSize: 12,
+      leaderCertifications: 'BMC, AMC',
+      carriesOxygen: true,
+      carriesSatPhone: true,
+      firstAidLevel: 'Wilderness First Responder',
+      insuranceIncluded: true,
+      cancellationPolicy: 'Full refund 21+ days before start; 25% retained within 21 days.',
+    },
+  },
+  {
+    // Deliberately sponsored with a thin disclosure: shows that payment is labelled and never boosts ranking.
+    slug: 'deodar-trekking-collective',
+    name: 'Deodar Trekking Collective',
+    description: 'Fictional sample operator offering budget group departures.',
+    website: 'https://example.com/deodar',
+    licenceInfo: null,
+    verified: false,
+    sponsored: true,
+    regions: ['uttarakhand', 'himachal-pradesh'],
+    safety: {
+      trekkersPerGuide: null,
+      maxBatchSize: 24,
+      leaderCertifications: null,
+      carriesOxygen: false,
+      carriesSatPhone: false,
+      firstAidLevel: null,
+      insuranceIncluded: false,
+      cancellationPolicy: null,
+    },
+  },
+];
+
+/** Batch start is either `daysFromNow` or the next occurrence of month/day. */
+export interface SeedBatch {
+  key: string;
+  operator: string;
+  trek: string;
+  start: { daysFromNow: number } | { month: number; day: number };
+  priceInr: number;
+  seatsTotal: number;
+  seatsLeft: number;
+}
+
+export const batches: SeedBatch[] = [
+  { key: 'b1', operator: 'ridgeline-trek-co', trek: 'kedarkantha', start: { daysFromNow: 14 }, priceInr: 12500, seatsTotal: 16, seatsLeft: 9 },
+  { key: 'b2', operator: 'bugyal-trails', trek: 'kedarkantha', start: { daysFromNow: 21 }, priceInr: 10900, seatsTotal: 20, seatsLeft: 14 },
+  { key: 'b3', operator: 'deodar-trekking-collective', trek: 'kedarkantha', start: { daysFromNow: 28 }, priceInr: 9500, seatsTotal: 24, seatsLeft: 20 },
+  { key: 'b4', operator: 'ridgeline-trek-co', trek: 'brahmatal', start: { daysFromNow: 35 }, priceInr: 13200, seatsTotal: 16, seatsLeft: 16 },
+  { key: 'b5', operator: 'bugyal-trails', trek: 'dayara-bugyal', start: { daysFromNow: 45 }, priceInr: 9800, seatsTotal: 20, seatsLeft: 18 },
+  { key: 'b6', operator: 'snowline-expeditions', trek: 'kareri-lake', start: { month: 3, day: 20 }, priceInr: 7500, seatsTotal: 12, seatsLeft: 12 },
+  { key: 'b7', operator: 'snowline-expeditions', trek: 'hampta-pass', start: { month: 6, day: 14 }, priceInr: 14500, seatsTotal: 12, seatsLeft: 10 },
+  { key: 'b8', operator: 'ridgeline-trek-co', trek: 'hampta-pass', start: { month: 6, day: 21 }, priceInr: 15900, seatsTotal: 16, seatsLeft: 16 },
+  { key: 'b9', operator: 'deodar-trekking-collective', trek: 'bhrigu-lake', start: { month: 5, day: 24 }, priceInr: 10500, seatsTotal: 24, seatsLeft: 24 },
+  { key: 'b10', operator: 'ridgeline-trek-co', trek: 'valley-of-flowers', start: { month: 8, day: 2 }, priceInr: 16800, seatsTotal: 16, seatsLeft: 12 },
+];
+
+export const gearItems: Array<{ key: string; name: string; category: string }> = [
+  { key: 'shoes', name: 'Trekking shoes with ankle support', category: 'footwear' },
+  { key: 'gaiters', name: 'Gaiters', category: 'footwear' },
+  { key: 'socks', name: 'Woollen socks (3 pairs)', category: 'clothing' },
+  { key: 'base', name: 'Thermal base layers', category: 'clothing' },
+  { key: 'pants', name: 'Quick-dry trek pants (2)', category: 'clothing' },
+  { key: 'fleece', name: 'Fleece jacket', category: 'clothing' },
+  { key: 'down', name: 'Down or synthetic insulated jacket', category: 'clothing' },
+  { key: 'shell', name: 'Waterproof jacket or poncho', category: 'clothing' },
+  { key: 'cap', name: 'Woollen cap', category: 'accessories' },
+  { key: 'suncap', name: 'Sun cap', category: 'accessories' },
+  { key: 'glasses', name: 'UV400 sunglasses', category: 'accessories' },
+  { key: 'gloves', name: 'Waterproof gloves', category: 'accessories' },
+  { key: 'headlamp', name: 'Headlamp with spare batteries', category: 'accessories' },
+  { key: 'bottles', name: 'Water bottles (2 litres total)', category: 'accessories' },
+  { key: 'backpack', name: 'Backpack 50 to 60 L with rain cover', category: 'packs' },
+  { key: 'daypack', name: 'Daypack 20 L', category: 'packs' },
+  { key: 'poles', name: 'Trekking poles', category: 'technical' },
+  { key: 'microspikes', name: 'Microspikes', category: 'technical' },
+  { key: 'sunscreen', name: 'Sunscreen SPF 50 and lip balm', category: 'health' },
+  { key: 'firstaid', name: 'Personal first-aid kit', category: 'health' },
+];
+
+export const gearPartners: Array<{
+  key: string;
+  name: string;
+  city: string;
+  type: 'rental' | 'retail';
+  url: string;
+  affiliateCode: string;
+  region: RegionSlug | null;
+  location: { lat: number; lon: number } | null;
+}> = [
+  { key: 'sankri', name: 'Sankri Trek Rentals (sample)', city: 'Sankri', type: 'rental', url: 'https://example.com/sankri-rentals', affiliateCode: 'TRKZ-SANKRI', region: 'uttarakhand', location: { lat: 31.0761, lon: 78.1879 } },
+  { key: 'manali', name: 'Manali Gear Hub (sample)', city: 'Manali', type: 'rental', url: 'https://example.com/manali-gear', affiliateCode: 'TRKZ-MANALI', region: 'himachal-pradesh', location: { lat: 32.2432, lon: 77.1892 } },
+  { key: 'online', name: 'Basecamp Outfitters (sample)', city: 'Online', type: 'retail', url: 'https://example.com/basecamp-outfitters', affiliateCode: 'TRKZ-ONLINE', region: null, location: null },
+];
+
+export type SeedTier = 'member' | 'trekker' | 'verified_trekker' | 'trail_expert';
+export type SeedRole = 'operator_admin' | 'moderator' | 'admin';
+
+export interface SeedUser {
+  key: string;
+  email: string;
+  handle: string;
+  displayName: string;
+  tier: SeedTier;
+  roles: Array<{ role: SeedRole; operator?: string }>;
+}
+
+/** One test user per role. They sign in with SEED_USER_PASSWORD via the dev login. */
+export const users: SeedUser[] = [
+  { key: 'member', email: 'member@trekkerz.test', handle: 'test_member', displayName: 'Test Member', tier: 'member', roles: [] },
+  { key: 'trekker', email: 'trekker@trekkerz.test', handle: 'test_trekker', displayName: 'Test Trekker', tier: 'trekker', roles: [] },
+  { key: 'verified', email: 'verified@trekkerz.test', handle: 'test_verified', displayName: 'Test Verified Trekker', tier: 'verified_trekker', roles: [] },
+  { key: 'expert', email: 'expert@trekkerz.test', handle: 'test_expert', displayName: 'Test Trail Expert', tier: 'trail_expert', roles: [] },
+  { key: 'operator', email: 'operator@trekkerz.test', handle: 'test_operator', displayName: 'Test Operator Admin', tier: 'member', roles: [{ role: 'operator_admin', operator: 'ridgeline-trek-co' }] },
+  { key: 'moderator', email: 'moderator@trekkerz.test', handle: 'test_moderator', displayName: 'Test Moderator', tier: 'member', roles: [{ role: 'moderator' }] },
+  { key: 'admin', email: 'admin@trekkerz.test', handle: 'test_admin', displayName: 'Test Admin', tier: 'member', roles: [{ role: 'admin' }] },
+];
+
+export interface SeedLog {
+  key: string;
+  user: string;
+  trek: string;
+  start: string;
+  end: string;
+  status: 'self' | 'pending' | 'verified';
+  evidenceType: 'gpx' | 'certificate' | 'booking' | 'photo' | null;
+}
+
+export const trekLogs: SeedLog[] = [
+  { key: 'trekker-kareri', user: 'trekker', trek: 'kareri-lake', start: '2025-10-10', end: '2025-10-12', status: 'self', evidenceType: null },
+  { key: 'trekker-beaskund', user: 'trekker', trek: 'beas-kund', start: '2026-05-16', end: '2026-05-19', status: 'pending', evidenceType: 'photo' },
+  { key: 'verified-kedarkantha', user: 'verified', trek: 'kedarkantha', start: '2024-12-20', end: '2024-12-25', status: 'verified', evidenceType: 'certificate' },
+  { key: 'verified-brahmatal', user: 'verified', trek: 'brahmatal', start: '2025-01-15', end: '2025-01-20', status: 'verified', evidenceType: 'certificate' },
+  { key: 'verified-hampta', user: 'verified', trek: 'hampta-pass', start: '2025-06-10', end: '2025-06-14', status: 'verified', evidenceType: 'gpx' },
+  { key: 'expert-rupin', user: 'expert', trek: 'rupin-pass', start: '2023-05-20', end: '2023-05-27', status: 'verified', evidenceType: 'certificate' },
+  { key: 'expert-pinparvati', user: 'expert', trek: 'pin-parvati-pass', start: '2024-08-05', end: '2024-08-15', status: 'verified', evidenceType: 'gpx' },
+];
+
+export const certifications = [
+  { key: 'expert-bmc', user: 'expert', type: 'bmc' as const, issuer: 'Sample mountaineering institute', year: 2019 },
+];
+
+/** Only reviews tied to verified logs count toward operator ratings. */
+export const reviews = [
+  { key: 'r1', user: 'verified', log: 'verified-kedarkantha', operator: 'ridgeline-trek-co', overall: 5, safety: 5, guides: 5, food: 4, body: 'Small group, briefings every evening and a clear turnaround time on summit day. Sample review.' },
+  { key: 'r2', user: 'verified', log: 'verified-brahmatal', operator: 'ridgeline-trek-co', overall: 4, safety: 5, guides: 4, food: 3, body: 'Well run and safe; food was basic. Sample review.' },
+  { key: 'r3', user: 'trekker', log: 'trekker-kareri', operator: 'snowline-expeditions', overall: 2, safety: 3, guides: 2, food: 2, body: 'Self-reported sample review; does not count toward the rating.' },
+];

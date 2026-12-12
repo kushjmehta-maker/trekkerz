@@ -1,0 +1,21 @@
+// NEXT_PUBLIC_* values must be read with literal property access so Next can inline them.
+
+function required(value: string | undefined, name: string): string {
+  if (!value) {
+    throw new Error(`Missing environment variable ${name}. Copy .env.example to .env.local.`);
+  }
+  return value;
+}
+
+export const supabaseUrl = () => required(process.env.NEXT_PUBLIC_SUPABASE_URL, 'NEXT_PUBLIC_SUPABASE_URL');
+
+export const supabasePublishableKey = () =>
+  required(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
+
+export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+
+export const googleAuthEnabled = () => process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === 'true';
+
+/** Password sign-in as seeded test users; never available in production builds. */
+export const devLoginEnabled = () =>
+  process.env.NODE_ENV !== 'production' && process.env.DEV_LOGIN_ENABLED === 'true';

@@ -1,0 +1,237 @@
+// Row Level Security checks against the live Supabase project, signed in as each seeded role.
+// Run with `npm run test:db` after `npm run db:seed`. Every test cleans up what it creates.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '@/lib/supabase/database.types';
+import { seedId } from '../../supabase/seed/lib.mts';
+
+type Client = SupabaseClient<Database>;
+type UserKey = 'member' | 'trekker' | 'verified' | 'operator' | 'moderator' | 'admin';
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const password = process.env.SEED_USER_PASSWORD!;
+
+const uid = (user: UserKey) => seedId(`user:${user}`);
+const newClient = (): Client =>
+  createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const anon = newClient();
+const clients = {} as Record<UserKey, Client>;
+
+beforeAll(async () => {
+  if (!url || !key || !password) throw new Error('Supabase env vars and SEED_USER_PASSWORD are required.');
+  for (const user of ['member', 'trekker', 'verified', 'operator', 'moderator', 'admin'] as const) {
+    const client = newClient();
+    const { error } = await client.auth.signInWithPassword({ email: `${user}@trekkerz.test`, password });
+    if (error) throw new Error(`Sign-in as ${user} failed: ${error.message}. Run npm run db:seed.`);
+    clients[user] = client;
+  }
+});
+
+afterAll(async () => {
+  await Promise.all(Object.values(clients).map((c) => c.auth.signOut()));
+});
+
+describe('anonymous visitors', () => {
+  it('read published content and safety disclosures', async () => {
+    const treks = await anon.from('treks').select('id, status');
+    expect(treks.error).toBeNull();
+    expect(treks.data!.length).toBeGreaterThanOrEqual(12);
+    expect(treks.data!.every((t) => t.status === 'published')).toBe(true);
+
+    const safety = await anon.from('operator_safety').select('operator_id');
+    expect(safety.data!.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('cannot see private tables or write anything', async () => {
+    for (const table of ['bookings', 'user_roles', 'audit_log', 'saved_treks'] as const) {
+      const { data, error } = await anon.from(table).select('*').limit(1);
+      expect(error, table).toBeNull();
+      expect(data, table).toEqual([]);
+    }
+    const insert = await anon.from('regions').insert({ country_code: 'NP', name: 'Nepal', slug: 'rls-test-nepal' });
+    expect(insert.error).not.toBeNull();
+  });
+});
+
+describe('profiles and roles', () => {
+  it('lets a member edit their own profile but not their tier', async () => {
+    const own = await clients.member
+      .from('profiles')
+      .update({ bio: 'RLS test bio' })
+      .eq('user_id', uid('member'))
+      .select('bio');
+    expect(own.error).toBeNull();
+    expect(own.data).toEqual([{ bio: 'RLS test bio' }]);
+    await clients.member.from('profiles').update({ bio: null }).eq('user_id', uid('member'));
+
+    const tier = await clients.member.from('profiles').update({ tier: 'trail_expert' }).eq('user_id', uid('member'));
+    expect(tier.error?.code).toBe('42501');
+  });
+
+  it("does not let a member edit someone else's profile", async () => {
+    const other = await clients.member
+      .from('profiles')
+      .update({ bio: 'hijacked' })
+      .eq('user_id', uid('trekker'))
+      .select('user_id');
+    expect(other.data).toEqual([]);
+  });
+
+  it('does not let a member grant themselves a staff role', async () => {
+    const { error } = await clients.member.from('user_roles').insert({ user_id: uid('member'), role: 'admin' });
+    expect(error).not.toBeNull();
+  });
+});
+
+describe('treks', () => {
+  it('lets a verified trekker start a private draft, but not a member or a self-published page', async () => {
+    const slug = `rls-test-${Date.now()}`;
+    const regionId = seedId('region:uttarakhand');
+    const draft = { region_id: regionId, slug, name: 'RLS test trek', difficulty: 1, created_by: uid('verified') };
+
+    const byMember = await clients.member
+      .from('treks')
+      .insert({ ...draft, created_by: uid('member'), slug: `${slug}-m` });
+    expect(byMember.error).not.toBeNull();
+
+    const published = await clients.verified
+      .from('treks')
+      .insert({ ...draft, slug: `${slug}-p`, status: 'published' });
+    expect(published.error).not.toBeNull();
+
+    const created = await clients.verified.from('treks').insert(draft).select('id').single();
+    expect(created.error).toBeNull();
+    try {
+      const anonView = await anon.from('treks').select('id').eq('slug', slug);
+      expect(anonView.data).toEqual([]);
+    } finally {
+      const removed = await clients.admin.from('treks').delete().eq('id', created.data!.id).select('id');
+      expect(removed.data).toHaveLength(1);
+    }
+  });
+});
+
+describe('verification and reviews', () => {
+  const pendingLog = seedId('log:trekker-beaskund');
+
+  it('computes is_verified itself and ignores client input', async () => {
+    const review = await clients.trekker
+      .from('reviews')
+      .insert({
+        user_id: uid('trekker'),
+        trek_id: seedId('trek:beas-kund'),
+        trek_log_id: pendingLog,
+        rating_overall: 5,
+        is_verified: true,
+      })
+      .select('id, is_verified, trekked_on')
+      .single();
+    expect(review.error).toBeNull();
+    expect(review.data!.is_verified).toBe(false);
+    expect(review.data!.trekked_on).toBe('2026-05-16');
+    await clients.trekker.from('reviews').delete().eq('id', review.data!.id);
+  });
+
+  it('lets moderators verify logs, never the owner, and locks verified logs', async () => {
+    const self = await clients.trekker.from('trek_logs').update({ verification_status: 'verified' }).eq('id', pendingLog);
+    expect(self.error?.code).toBe('42501');
+
+    const verified = await clients.moderator
+      .from('trek_logs')
+      .update({ verification_status: 'verified' })
+      .eq('id', pendingLog)
+      .select('verification_status, verified_by')
+      .single();
+    expect(verified.error).toBeNull();
+    expect(verified.data).toEqual({ verification_status: 'verified', verified_by: uid('moderator') });
+
+    try {
+      const edit = await clients.trekker.from('trek_logs').update({ end_date: '2026-05-20' }).eq('id', pendingLog);
+      expect(edit.error?.code).toBe('42501');
+
+      const audit = await clients.moderator
+        .from('audit_log')
+        .select('actor_id, action')
+        .eq('entity', 'trek_logs')
+        .eq('entity_id', pendingLog)
+        .order('id', { ascending: false })
+        .limit(1)
+        .single();
+      expect(audit.data).toEqual({ actor_id: uid('moderator'), action: 'update' });
+    } finally {
+      const reset = await clients.moderator
+        .from('trek_logs')
+        .update({ verification_status: 'pending' })
+        .eq('id', pendingLog)
+        .select('verified_by')
+        .single();
+      expect(reset.data).toEqual({ verified_by: null });
+    }
+  });
+});
+
+describe('operators', () => {
+  const ridgeline = seedId('operator:ridgeline-trek-co');
+  const bugyal = seedId('operator:bugyal-trails');
+
+  it("lets an operator admin edit only their own operator's safety disclosure", async () => {
+    const current = await anon.from('operator_safety').select('max_batch_size').eq('operator_id', ridgeline).single();
+    const own = await clients.operator
+      .from('operator_safety')
+      .update({ max_batch_size: current.data!.max_batch_size })
+      .eq('operator_id', ridgeline)
+      .select('operator_id');
+    expect(own.data).toHaveLength(1);
+
+    const other = await clients.operator
+      .from('operator_safety')
+      .update({ max_batch_size: 99 })
+      .eq('operator_id', bugyal)
+      .select('operator_id');
+    expect(other.data).toEqual([]);
+  });
+
+  it('does not let operators verify themselves or touch ratings', async () => {
+    const verify = await clients.operator.from('operators').update({ verified: false }).eq('id', ridgeline);
+    expect(verify.error?.code).toBe('42501');
+    const rating = await clients.operator.from('operators').update({ rating_cache: 5 }).eq('id', ridgeline);
+    expect(rating.error?.code).toBe('42501');
+  });
+
+  it('hides bookings from other operators and the public', async () => {
+    const { data } = await clients.member.from('bookings').select('id');
+    expect(data).toEqual([]);
+  });
+});
+
+describe('storage', () => {
+  it('only lets verified trekkers upload GPX, and only into their own folder', async () => {
+    const gpx = new Blob(['<gpx/>'], { type: 'application/gpx+xml' });
+
+    const member = await clients.member.storage.from('gpx').upload(`${uid('member')}/rls-test.gpx`, gpx);
+    expect(member.error).not.toBeNull();
+
+    const foreign = await clients.verified.storage.from('gpx').upload(`${uid('member')}/rls-test.gpx`, gpx);
+    expect(foreign.error).not.toBeNull();
+  });
+
+  it('keeps evidence private to the owner and moderators', async () => {
+    const path = `${uid('trekker')}/rls-test-${Date.now()}.pdf`;
+    const upload = await clients.trekker.storage
+      .from('evidence')
+      .upload(path, new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }));
+    expect(upload.error).toBeNull();
+
+    try {
+      const byMember = await clients.member.storage.from('evidence').download(path);
+      expect(byMember.error).not.toBeNull();
+
+      const byModerator = await clients.moderator.storage.from('evidence').download(path);
+      expect(byModerator.error).toBeNull();
+    } finally {
+      await clients.trekker.storage.from('evidence').remove([path]);
+    }
+  });
+});

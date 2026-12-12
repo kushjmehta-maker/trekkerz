@@ -1,0 +1,121 @@
+# Trekkerz MVP: build plan
+
+Source briefs: [mvp-master-prompt.md](./mvp-master-prompt.md), [Trekkerz-business-plan.md](./Trekkerz-business-plan.md).
+
+## Architecture
+
+- **Web app:** Next.js 16 (App Router, React Server Components, Server Actions) + TypeScript, Tailwind CSS v4, shadcn/ui. Node 24 LTS.
+- **Backend:** Supabase. Postgres + PostGIS, Auth (email OTP + Google), Storage, Row Level Security (RLS) on every table. No separate API server: reads use RSC + RLS; writes use Server Actions validated with Zod. Privileged writes such as payment webhooks and tier upgrades use the service-role client or `security definer` SQL functions.
+- **Sessions:** `@supabase/ssr` cookies, refreshed in `src/proxy.ts`. Next 16 renamed `middleware.ts` to `proxy.ts`.
+- **Maps (M2):** MapLibre GL JS. The tile style URL comes from env and defaults to OpenFreeMap, which needs no key. GPX is parsed with `@tmcw/togeojson`, and the elevation chart uses Recharts.
+- **Payments (M6):** `PaymentProvider` interface → `RazorpayProvider` (test mode). A `StripeProvider` stub is kept for later.
+- **Email (M6):** `EmailSender` interface → Resend, or a console logger when no key is set.
+- **Search:** Postgres full-text search through a generated `tsvector` column on `treks`.
+- **i18n:** all UI strings live in `src/lib/i18n/en.ts` behind a tiny `t()` helper, with no i18n library. Each money row stores its own currency.
+- **Money:** integers in minor units (`*_minor bigint`) + `currency char(3)`. Commission is stored in basis points (`commission_bps int`), never as a float.
+- **Expansion:** `regions` is a tree (`country_code`, `parent_id`), so new states and countries need data changes only.
+
+## Folder structure
+
+```
+trekkerz/
+├─ PLAN.md  README.md  .env.example
+├─ src/
+│  ├─ app/
+│  │  ├─ (site)/          public: /, /treks, /treks/[slug], /compare/[pair], /regions/[slug],
+│  │  │                   /operators/[slug], /u/[handle], /next-trek
+│  │  ├─ (auth)/          /login, /auth/callback, /auth/confirm
+│  │  ├─ account/         profile, logbook, saved, bookings
+│  │  ├─ contribute/      new trek + edit proposals (revisions)
+│  │  ├─ book/[batchId]/  booking + payment
+│  │  ├─ operator/        operator_admin dashboard
+│  │  ├─ admin/           moderator/admin queues + metrics
+│  │  ├─ api/             razorpay webhook, gear outbound-click redirect
+│  │  └─ sitemap.ts  robots.ts
+│  ├─ components/ui/      shadcn primitives
+│  ├─ components/<area>/  layout, trek, map, operator, booking, ...
+│  ├─ lib/
+│  │  ├─ supabase/        browser, server, proxy, admin (service-role) clients
+│  │  ├─ auth/            getSession, requireUser, requireRole, tier helpers
+│  │  ├─ validation/      Zod schemas, one per mutation
+│  │  ├─ payments/        PaymentProvider + razorpay (+ stripe stub)
+│  │  ├─ email/           EmailSender + resend/console
+│  │  ├─ next-trek/       pure scorer (M7)
+│  │  ├─ i18n/            en.ts + t()
+│  │  └─ money.ts
+│  └─ proxy.ts
+├─ supabase/
+│  ├─ migrations/         SQL: extensions, schema, RLS, functions, triggers, storage buckets
+│  └─ seed/               seed.ts + data/*.ts + gpx/*.gpx
+├─ public/                manifest, icons, sw.js (M10)
+└─ tests/  unit/ (Vitest)  e2e/ (Playwright)
+```
+
+## Data model
+
+Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`/`updated_at timestamptz` and RLS.
+
+**Identity and trust**
+- `profiles` (user_id PK→auth.users, **handle (+) unique**, display_name, home_city, bio, avatar_url, fitness_level 1-5, `tier` enum member|trekker|verified_trekker|trail_expert). A profile is created by a trigger on signup. Users cannot change their own `tier`; column-level grants block it.
+- **`user_roles` (+)** (user_id, role enum operator_admin|moderator|admin, operator_id nullable). This keeps assigned staff roles separate from the earned tier. `operator_admin` requires `operator_id`.
+- `trek_logs`, `certifications`: as in the brief. Moderators verify them, and the M3 tier rules read them.
+- `audit_log` (actor_id, action, entity, entity_id, data jsonb). It is written by triggers and security-definer functions only.
+
+**Treks**
+- `regions` (country_code, name, slug, parent_id, **emergency_info jsonb (+)**, **default_currency (+)**). Emergency info feeds the safety block on every trek page.
+- `treks`: as in the brief, plus **`search tsvector` (generated) (+)**, **`safety_notes` (+)** (trail experts), **`is_sample bool` (+)** (seed data is shown with a "sample data, verify before publishing" banner). `start_point geography(Point,4326)`, `route geography(LineString,4326)`.
+- `trek_days`, `trek_revisions` (diff jsonb), `gpx_tracks`, `media`, `questions`, `answers`, `condition_reports`, `saved_treks`, `reports`: as in the brief.
+
+**Operators and commerce**
+- `operators` (+ **`operator_regions` join table (+)** instead of an array, **`sponsored bool` (+)**, which is only ever used for labels). `rating_cache` is maintained by a trigger from **verified reviews only**.
+- `operator_safety`: as in the brief. All fields are nullable, and the UI renders null as "Not disclosed".
+- `batches` (price_minor, currency, seats_total, seats_left, status).
+- `bookings` (amount_minor, currency, commission_bps, **payment_mode deposit|full (+)**, **provider, provider_order_id, provider_payment_id (+)**, **trekker_details jsonb (+)**, payment_status, completion_status, completed_confirmed_by).
+- `reviews`: `is_verified` is set by a trigger from a verified trek_log or completed booking and is never writable by users.
+- `gear_items`, `trek_gear`, `gear_partners` (+ **location geography (+)** for "near start point"), **`gear_clicks` (+)** (M8 outbound tracking).
+
+**Storage buckets:** `trek-media` (public read), `gpx` (public read), `evidence` (private: certificates and log evidence; readable by the owner and moderators).
+
+**RLS summary:** the public can read published content. Owners write their own rows. Verified trekkers can insert revisions, GPX and media. Trail experts and moderators review. Operator admins write only their own operator, safety and batch rows and see only their operator's bookings. Payment status is written only by the server (webhook / service role).
+
+## Routes (by milestone)
+
+| Route | Who | M |
+| --- | --- | --- |
+| `/`, `/login`, `/auth/*`, `/account` | all / signed-in | 1 |
+| `/treks`, `/treks/[slug]`, `/compare/[a-vs-b]`, `/regions/[slug]`, `sitemap.xml` | public | 2 |
+| `/contribute/new`, `/treks/[slug]/edit`, `/admin/queue/*` | verified+ / moderator | 3 |
+| `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public | 4 |
+| `/operators/[slug]`, `/treks/[slug]/operators`, `/operator/*` | public / operator_admin | 5 |
+| `/book/[batchId]`, `/account/bookings`, `/api/payments/razorpay/webhook` | signed-in / server | 6 |
+| `/next-trek` | all | 7 |
+| `/api/out/[partnerId]` | all | 8 |
+| `/admin`, `/admin/reports`, `/admin/operators` | moderator/admin | 9 |
+
+## Decisions made during milestone 1
+
+- **Versions:** Node 24, Next.js 16.5 with Cache Components and Partial Prefetching (the scaffold defaults). Pages that read the session render inside `<Suspense>`. The server Supabase client calls `await io()` so its token-expiry check never runs during a prerender.
+- **Column names:** `operator_safety.guide_ratio` is stored as `trekkers_per_guide` (1:N). `reviews.text` is `reviews.body`, and `reviews.trekked_on` is filled from the log or booking.
+- **Seeding:** the seed is built in TypeScript and generated as SQL. It is applied with the Supabase CLI (`db query`), so no Postgres driver dependency is needed. Test users are inserted into `auth.users` directly, so no emails are sent.
+- **Column guards:** RLS controls which rows a user can touch. Guard triggers protect privileged columns (tier, verification, operator flags, ratings). Helper functions live in a `private` schema that the API does not expose.
+- **Extra dependencies:** shadcn's own packages (`cn`, `shadcn`, `tw-animate-css`) beyond those listed above.
+
+## Milestones
+
+Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
+
+1. ✅ **Foundation:** scaffold, design system and layout (mobile-first), Supabase clients and session proxy, **full schema + RLS + storage migrations**, email OTP + Google login, profile auto-creation and edit (Zod), tier/role guards with gated `/operator` and `/admin` placeholders, i18n strings, money helpers, and a seed script (2 regions, 12 treks, 4 operators + safety, 10 batches, 3 GPX, 20 gear items, 3 partners, one test user per role). Includes a dev-only password login, controlled by an env flag, so you can sign in as seeded test users.
+2. **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
+3. **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
+4. **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (PDF library to be approved then).
+5. **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
+6. **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
+7. **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
+8. **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
+9. **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
+10. **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1, 2 and 4, README, Vercel deploy.
+
+## Dependencies (beyond the listed stack, for approval)
+
+- M1: `@supabase/supabase-js`, `@supabase/ssr`, `supabase` (CLI, dev, for migrations), `zod`, shadcn/ui's own deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`), `vitest`. Seed and scripts run with Node 24's built-in TypeScript support, so no `tsx` is needed.
+- Later, asked at that milestone: `maplibre-gl`, `@tmcw/togeojson`, `recharts` (M2), a PDF library (M4), `razorpay` SDK or plain REST (M6), `resend` (M6), `@playwright/test` (M10).
