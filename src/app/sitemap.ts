@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
+import { getListedOperators } from '@/lib/data/operators';
 import { tags } from '@/lib/data/tags';
 import { getRegions, getTrekSummaries } from '@/lib/data/treks';
 import { siteUrl } from '@/lib/env';
@@ -10,10 +11,10 @@ import { isIndexable } from '@/lib/treks/seo';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   'use cache';
   cacheLife('hours');
-  cacheTag(tags.treks, tags.regions);
+  cacheTag(tags.treks, tags.regions, tags.operators);
 
   const base = siteUrl();
-  const [treks, regions] = await Promise.all([getTrekSummaries(), getRegions()]);
+  const [treks, regions, operators] = await Promise.all([getTrekSummaries(), getRegions(), getListedOperators()]);
   const indexable = treks.filter(isIndexable);
 
   return [
@@ -26,6 +27,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
+    ...indexable.map((trek) => ({
+      url: `${base}/treks/${trek.slug}/operators`,
+      changeFrequency: 'daily' as const,
+      priority: 0.6,
+    })),
+    { url: `${base}/operators`, changeFrequency: 'weekly' as const, priority: 0.6 },
+    ...operators
+      .filter(isIndexable)
+      .map((operator) => ({ url: `${base}/operators/${operator.slug}`, changeFrequency: 'weekly' as const, priority: 0.6 })),
     ...suggestedComparePairs(indexable).map((pair) => ({
       url: `${base}/compare/${pair}`,
       changeFrequency: 'monthly' as const,

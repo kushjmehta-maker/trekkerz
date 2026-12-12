@@ -1,0 +1,127 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { ExternalLink, PenLine } from 'lucide-react';
+import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { SampleBanner } from '@/components/common/sample-banner';
+import { BatchList, OperatorStatusBadges, RatingLine, ReviewList, SafetyList } from '@/components/operators/operator-parts';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getListedOperators, getOperatorBySlug } from '@/lib/data/operators';
+import { formatDate } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { disclosedCount, SAFETY_FIELDS } from '@/lib/operators/disclosure';
+
+export async function generateStaticParams() {
+  const operators = await getListedOperators();
+  return operators.length ? operators.map((o) => ({ slug: o.slug })) : [{ slug: 'none' }];
+}
+
+export async function generateMetadata({ params }: PageProps<'/operators/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const operator = await getOperatorBySlug(slug);
+  if (!operator) return { title: t('operatorsPage.notFoundTitle'), robots: { index: false } };
+  const title = t('operatorsPage.metaTitle', { name: operator.name });
+  const description = operator.description ?? t('operatorsPage.intro');
+  return {
+    title,
+    description,
+    alternates: { canonical: `/operators/${operator.slug}` },
+    openGraph: { type: 'website', title, description, url: `/operators/${operator.slug}`, siteName: t('app.name') },
+    robots: operator.isSample ? { index: false, follow: true } : undefined,
+  };
+}
+
+export default function OperatorPage({ params }: PageProps<'/operators/[slug]'>) {
+  return (
+    <Suspense fallback={<Skeleton className="mx-auto my-10 h-96 w-full max-w-4xl rounded-xl" />}>
+      <OperatorContent params={params} />
+    </Suspense>
+  );
+}
+
+async function OperatorContent({ params }: { params: PageProps<'/operators/[slug]'>['params'] }) {
+  const { slug } = await params;
+  const operator = await getOperatorBySlug(slug);
+  if (!operator) notFound();
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-10 px-4 py-8">
+      <header className="space-y-4">
+        <Breadcrumbs items={[{ label: t('nav.operators'), href: '/operators' }, { label: operator.name }]} />
+        {operator.isSample ? <SampleBanner /> : null}
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold">{operator.name}</h1>
+          <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
+          <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="block" />
+        </div>
+        {operator.description ? <p className="max-w-prose whitespace-pre-line">{operator.description}</p> : null}
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">{t('operatorsPage.regions')}</dt>
+            <dd>{operator.regions.map((r) => r.name).join(', ') || '–'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{t('operatorsPage.website')}</dt>
+            <dd>
+              {operator.website ? (
+                <a
+                  href={operator.website}
+                  rel="nofollow noopener noreferrer"
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+                >
+                  {operator.website.replace(/^https?:\/\//, '')}
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                '–'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{t('operatorsPage.licence')}</dt>
+            <dd>{operator.licenceInfo ?? t('operatorsPage.licenceNone')}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <section aria-labelledby="safety-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="safety-heading" className="text-xl font-semibold">
+            {t('operatorSafety.title')}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t('operatorsPage.disclosure', { count: disclosedCount(operator.safety), total: SAFETY_FIELDS.length })}
+            {operator.safety?.updatedAt ? ` · ${t('operatorSafety.updated', { date: formatDate(operator.safety.updatedAt) })}` : null}
+          </p>
+        </div>
+        <SafetyList safety={operator.safety} />
+      </section>
+
+      <section aria-labelledby="batches-heading" className="space-y-3">
+        <h2 id="batches-heading" className="text-xl font-semibold">
+          {t('operatorsPage.batchesTitle')}
+        </h2>
+        <BatchList batches={operator.batches} operatorName={operator.name} bookable={operator.verified} />
+      </section>
+
+      <section id="reviews" aria-labelledby="reviews-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="reviews-heading" className="text-xl font-semibold">
+            {t('operatorsPage.reviewsTitle')}
+          </h2>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/operators/${operator.slug}/review`}>
+              <PenLine aria-hidden="true" />
+              {t('operatorsPage.writeReview')}
+            </Link>
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">{t('operatorsPage.reviewsNote')}</p>
+        <ReviewList reviews={operator.reviews} />
+      </section>
+    </div>
+  );
+}

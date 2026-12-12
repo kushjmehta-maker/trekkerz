@@ -22,6 +22,7 @@ export interface TrekOption {
 }
 
 const EMPTY: TrekLogFormValues = {
+  operatorId: '',
   trekId: '',
   customName: '',
   startDate: '',
@@ -31,7 +32,12 @@ const EMPTY: TrekLogFormValues = {
   evidencePath: '',
 };
 
-export function LogForm({ userId, treks }: { userId: string; treks: TrekOption[] }) {
+export interface OperatorOption {
+  id: string;
+  name: string;
+}
+
+export function LogForm({ userId, treks, operators }: { userId: string; treks: TrekOption[]; operators: OperatorOption[] }) {
   const [state, action, pending] = useActionState<LogFormState, FormData>(addTrekLog, { status: 'idle' });
   const formKey = useSavedKey(state.savedAt);
   return (
@@ -42,7 +48,7 @@ export function LogForm({ userId, treks }: { userId: string; treks: TrekOption[]
         </Alert>
       ) : null}
       {/* Remounts empty after each successful save, including the uploaded-file state. */}
-      <LogFormFields key={formKey} userId={userId} treks={treks} state={state} action={action} pending={pending} />
+      <LogFormFields key={formKey} userId={userId} treks={treks} operators={operators} state={state} action={action} pending={pending} />
     </div>
   );
 }
@@ -50,12 +56,14 @@ export function LogForm({ userId, treks }: { userId: string; treks: TrekOption[]
 function LogFormFields({
   userId,
   treks,
+  operators,
   state,
   action,
   pending,
 }: {
   userId: string;
   treks: TrekOption[];
+  operators: OperatorOption[];
   state: LogFormState;
   action: (formData: FormData) => void;
   pending: boolean;
@@ -168,6 +176,28 @@ function LogFormFields({
           {t('logbook.maxAltitudeHint')}
         </p>
         <FieldError id="log-maxAltitudeM-error" message={errors.maxAltitudeM} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="log-operatorId">{t('logbook.operator')}</Label>
+        <NativeSelect
+          key={`operator-${values.operatorId}`}
+          id="log-operatorId"
+          name="operatorId"
+          defaultValue={values.operatorId}
+          aria-describedby={describedBy('operatorId', 'log-operatorId-hint')}
+        >
+          <option value="">{t('logbook.operatorNone')}</option>
+          {operators.map((operator) => (
+            <option key={operator.id} value={operator.id}>
+              {operator.name}
+            </option>
+          ))}
+        </NativeSelect>
+        <p id="log-operatorId-hint" className="text-sm text-muted-foreground">
+          {t('logbook.operatorHint')}
+        </p>
+        <FieldError id="log-operatorId-error" message={errors.operatorId} />
       </div>
 
       <fieldset className="space-y-3 rounded-lg border p-4">

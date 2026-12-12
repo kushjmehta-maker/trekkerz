@@ -41,7 +41,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 async function upcomingPrices(supabase: Supabase, trekIds?: string[]) {
   let query = supabase
     .from('batches')
-    .select('trek_id, price_minor, currency')
+    .select('trek_id, price_minor, currency, operators!inner(listed)')
+    .eq('operators.listed', true)
     .eq('status', 'open')
     .gt('seats_left', 0)
     .gte('start_date', today())
@@ -87,7 +88,7 @@ const SUMMARY_COLUMNS =
 export async function getTrekSummaries(): Promise<TrekSummary[]> {
   'use cache';
   cacheLife('hours');
-  cacheTag(tags.treks, tags.batches);
+  cacheTag(tags.treks, tags.batches, tags.operators);
 
   const supabase = createPublicClient();
   const [treks, prices] = await Promise.all([
@@ -129,7 +130,7 @@ export async function searchTrekIds(query: string): Promise<string[]> {
 export async function getTrekDetail(slug: string): Promise<TrekDetail | null> {
   'use cache';
   cacheLife('hours');
-  cacheTag(tags.treks, tags.trek(slug), tags.batches);
+  cacheTag(tags.treks, tags.trek(slug), tags.batches, tags.operators);
 
   const supabase = createPublicClient();
   const { data: row, error } = await supabase

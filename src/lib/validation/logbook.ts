@@ -36,6 +36,7 @@ export interface TrekLogFormValues {
   maxAltitudeM: string;
   evidenceType: string;
   evidencePath: string;
+  operatorId: string;
 }
 
 export function trekLogFromForm(formData: FormData): TrekLogFormValues {
@@ -51,6 +52,7 @@ export function trekLogFromForm(formData: FormData): TrekLogFormValues {
     maxAltitudeM: get('maxAltitudeM'),
     evidenceType: get('evidenceType'),
     evidencePath: get('evidencePath'),
+    operatorId: get('operatorId'),
   };
 }
 
@@ -70,6 +72,10 @@ export function trekLogSchema(userId: string, now: Date) {
         .pipe(z.number(t('validation.altitude')).int(t('validation.altitude')).min(0, t('validation.altitude')).max(8849, t('validation.altitude')).nullable()),
       evidenceType,
       evidencePath: optionalEvidencePath(userId),
+      operatorId: z
+        .string()
+        .transform((v) => (v === '' ? null : v))
+        .pipe(z.uuid(t('validation.id')).nullable()),
     })
     .superRefine((value, ctx) => {
       const listed = value.trekId !== '' && value.trekId !== OTHER_TREK;
@@ -104,6 +110,7 @@ export function trekLogSchema(userId: string, now: Date) {
         maxAltitudeM: value.maxAltitudeM,
         evidenceType: value.evidenceType,
         evidencePath: value.evidencePath,
+        operatorId: value.operatorId,
       };
     });
 }

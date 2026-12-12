@@ -14,9 +14,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrekPageSkeleton } from '@/components/treks/page-skeletons';
 import { getTrekCommunity } from '@/lib/data/community';
+import { getTrekOperatorOffers, type TrekOperatorOffer } from '@/lib/data/operators';
+import { OperatorStatusBadges, RatingLine } from '@/components/operators/operator-parts';
+import { formatMoney } from '@/lib/money';
 import { getTrekDetail, getTrekSummaries } from '@/lib/data/treks';
 import { mapStyleUrl, siteUrl } from '@/lib/env';
-import { difficultyLabel, formatAltitude } from '@/lib/format';
+import { difficultyLabel, formatAltitude, formatDate } from '@/lib/format';
 import { t, type MessageKey } from '@/lib/i18n';
 import { comparePairSlug, relatedTreks } from '@/lib/treks/compare';
 import { isIndexable, trekJsonLd } from '@/lib/treks/seo';
@@ -49,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]'>): 
   };
 }
 
-const SECTIONS = ['safety', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
+const SECTIONS = ['safety', 'operators', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
 
 // The slug is URL data, so it is read inside <Suspense>: client navigations reuse one shared App Shell
 // (the skeleton) for every trek. Prerendered slugs still ship full HTML because their data is cached.
@@ -66,7 +69,11 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
   const trek = await getTrekDetail(slug);
   if (!trek) notFound();
 
-  const [allTreks, community] = await Promise.all([getTrekSummaries(), getTrekCommunity(trek.id)]);
+  const [allTreks, community, offers] = await Promise.all([
+    getTrekSummaries(),
+    getTrekCommunity(trek.id),
+    getTrekOperatorOffers(trek.id),
+  ]);
   const related = relatedTreks(trek, allTreks, 3);
 
   return (
@@ -116,6 +123,8 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
         updatedAt={trek.updatedAt}
       />
 
+      <OperatorsSection trek={trek} offers={offers} />
+
       <MapSection trek={trek} styleUrl={mapStyleUrl()} />
       <ProfileSection trek={trek} />
       <Itinerary trek={trek} />
@@ -145,6 +154,45 @@ function SectionNav({ hasCompare, hasMap }: { hasCompare: boolean; hasMap: boole
         ))}
       </ul>
     </nav>
+  );
+}
+
+function OperatorsSection({ trek, offers }: { trek: TrekSummary; offers: TrekOperatorOffer[] }) {
+  return (
+    <Section id="operators" title={t('trekOperators.sectionTitle')}>
+      {offers.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('trekOperators.noOperators')}</p>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">{t('trekOperators.intro')}</p>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {offers.slice(0, 3).map(({ operator, batches, nextDeparture }) => {
+              const open = batches.filter((b) => b.status === 'open' && b.seatsLeft > 0);
+              const from = open.length ? Math.min(...open.map((b) => b.price.amountMinor)) : null;
+              return (
+                <li key={operator.id} className="space-y-1.5 rounded-xl border bg-card p-4">
+                  <Link href={`/operators/${operator.slug}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                    {operator.name}
+                  </Link>
+                  <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
+                  <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="flex" />
+                  <p className="text-sm text-muted-foreground">
+                    {nextDeparture ? `${t('trekOperators.columns.nextDeparture')}: ${formatDate(nextDeparture)}` : t('trekOperators.noDeparture')}
+                    {from !== null && open[0] ? ` · ${formatMoney(from, open[0].price.currency)}` : null}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href={`/treks/${trek.slug}/operators`}
+            className="inline-block font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {offers.length === 1 ? t('trekOperators.compareOne') : t('trekOperators.compareAll', { count: offers.length })}
+          </Link>
+        </div>
+      )}
+    </Section>
   );
 }
 

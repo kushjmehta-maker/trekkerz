@@ -321,14 +321,14 @@ isOneToOne: true
                   ]
                 },"operators": {
                   Row: {
-                    "created_at": string,"description": string | null,"id": string,"is_sample": boolean,"licence_info": string | null,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"updated_at": string,"verified": boolean,"website": string | null
+                    "commission_bps": number,"contact_email": string | null,"created_at": string,"description": string | null,"id": string,"is_sample": boolean,"licence_info": string | null,"listed": boolean,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"updated_at": string,"verified": boolean,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
+                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
+                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -537,14 +537,14 @@ isOneToOne: false
                   ]
                 },"trek_logs": {
                   Row: {
-                    "booking_id": string | null,"created_at": string,"custom_name": string | null,"end_date": string,"evidence_path": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"] | null,"id": string,"max_altitude_m": number | null,"start_date": string,"trek_id": string | null,"updated_at": string,"user_id": string,"verification_status": Database["public"]['Enums']["verification_status"],"verified_at": string | null,"verified_by": string | null
+                    "booking_id": string | null,"created_at": string,"custom_name": string | null,"end_date": string,"evidence_path": string | null,"evidence_type": Database["public"]['Enums']["evidence_type"] | null,"id": string,"max_altitude_m": number | null,"operator_id": string | null,"start_date": string,"trek_id": string | null,"updated_at": string,"user_id": string,"verification_status": Database["public"]['Enums']["verification_status"],"verified_at": string | null,"verified_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "booking_id"?: string | null,"created_at"?: string,"custom_name"?: string | null,"end_date": string,"evidence_path"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"] | null,"id"?: string,"max_altitude_m"?: number | null,"start_date": string,"trek_id"?: string | null,"updated_at"?: string,"user_id": string,"verification_status"?: Database["public"]['Enums']["verification_status"],"verified_at"?: string | null,"verified_by"?: string | null
+                    "booking_id"?: string | null,"created_at"?: string,"custom_name"?: string | null,"end_date": string,"evidence_path"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"] | null,"id"?: string,"max_altitude_m"?: number | null,"operator_id"?: string | null,"start_date": string,"trek_id"?: string | null,"updated_at"?: string,"user_id": string,"verification_status"?: Database["public"]['Enums']["verification_status"],"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Update: {
-                    "booking_id"?: string | null,"created_at"?: string,"custom_name"?: string | null,"end_date"?: string,"evidence_path"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"] | null,"id"?: string,"max_altitude_m"?: number | null,"start_date"?: string,"trek_id"?: string | null,"updated_at"?: string,"user_id"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"],"verified_at"?: string | null,"verified_by"?: string | null
+                    "booking_id"?: string | null,"created_at"?: string,"custom_name"?: string | null,"end_date"?: string,"evidence_path"?: string | null,"evidence_type"?: Database["public"]['Enums']["evidence_type"] | null,"id"?: string,"max_altitude_m"?: number | null,"operator_id"?: string | null,"start_date"?: string,"trek_id"?: string | null,"updated_at"?: string,"user_id"?: string,"verification_status"?: Database["public"]['Enums']["verification_status"],"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -552,6 +552,12 @@ isOneToOne: false
       columns: ["booking_id"]
 isOneToOne: false
       referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trek_logs_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operators"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "trek_logs_trek_id_fkey"
@@ -682,6 +688,9 @@ isOneToOne: false
                            },
 "create_trek_draft":
 { Args: { "p_days": Json,"p_trek": Json }; Returns: Json
+                           },
+"register_operator":
+{ Args: { "p_contact_email": string,"p_description": string,"p_licence_info": string,"p_name": string,"p_region_ids": (string)[],"p_website": string }; Returns: Json
                            },
 "review_revision":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_revision_id": string }; Returns: Database["public"]['Enums']["revision_status"]

@@ -468,3 +468,112 @@ describe('logbook', () => {
     expect((await anon.from('trek_revisions').select('id').limit(1)).data).toEqual([]);
   });
 });
+
+describe('operator onboarding and batches', () => {
+  const ridgeline = seedId('operator:ridgeline-trek-co');
+
+  it('lets anyone register an operator that stays unlisted until staff approve it', async () => {
+    const registered = await clients.member.rpc('register_operator', {
+      p_name: 'RLS Test Treks',
+      p_description: '',
+      p_website: 'https://example.com',
+      p_licence_info: '',
+      p_contact_email: 'rls@example.com',
+      p_region_ids: [seedId('region:uttarakhand')],
+    });
+    expect(registered.error).toBeNull();
+    const { id } = registered.data as { id: string; slug: string };
+
+    try {
+      const operator = await anon.from('operators').select('listed, verified, commission_bps').eq('id', id).single();
+      expect(operator.data).toEqual({ listed: false, verified: false, commission_bps: 1000 });
+      expect((await anon.from('operator_safety').select('operator_id').eq('operator_id', id)).data).toHaveLength(1);
+
+      const again = await clients.member.rpc('register_operator', {
+        p_name: 'RLS Second',
+        p_description: '',
+        p_website: '',
+        p_licence_info: '',
+        p_contact_email: 'rls@example.com',
+        p_region_ids: [seedId('region:uttarakhand')],
+      });
+      expect(again.error?.code).toBe('22023');
+
+      // The new operator admin (roles are read per request by RLS) can edit, but not approve themselves.
+      const edit = await clients.member.from('operators').update({ description: 'Edited' }).eq('id', id).select('id');
+      expect(edit.data).toHaveLength(1);
+      for (const change of [{ listed: true }, { verified: true }, { slug: 'rls-hijack' }]) {
+        expect((await clients.member.from('operators').update(change).eq('id', id)).error?.code).toBe('42501');
+      }
+      expect((await anon.rpc('register_operator', { p_name: 'x', p_description: '', p_website: '', p_licence_info: '', p_contact_email: '', p_region_ids: [] })).error).not.toBeNull();
+    } finally {
+      await clients.admin.from('operators').delete().eq('id', id);
+    }
+  });
+
+  it('keeps commission admin-only', async () => {
+    expect((await clients.operator.from('operators').update({ commission_bps: 0 }).eq('id', ridgeline)).error?.code).toBe('42501');
+    expect((await clients.moderator.from('operators').update({ commission_bps: 0 }).eq('id', ridgeline)).error?.code).toBe('42501');
+  });
+
+  it('derives seats left from bookings and refuses past or shrinking batches', async () => {
+    const b1 = seedId('batch:b1');
+    const before = await anon.from('batches').select('seats_total, seats_left').eq('id', b1).single();
+    const taken = before.data!.seats_total - before.data!.seats_left;
+    expect(taken).toBeGreaterThan(0);
+
+    const shrink = await clients.operator.from('batches').update({ seats_total: taken - 1 }).eq('id', b1);
+    expect(shrink.error?.code).toBe('22023');
+
+    const grow = await clients.operator
+      .from('batches')
+      .update({ seats_total: before.data!.seats_total + 4, seats_left: 999 })
+      .eq('id', b1)
+      .select('seats_left')
+      .single();
+    expect(grow.data!.seats_left).toBe(before.data!.seats_left + 4);
+    await clients.operator.from('batches').update({ seats_total: before.data!.seats_total }).eq('id', b1);
+
+    const moved = await clients.operator.from('batches').update({ start_date: '2099-01-01' }).eq('id', b1);
+    expect(moved.error?.code).toBe('22023');
+
+    const past = await clients.operator.from('batches').insert({
+      operator_id: ridgeline,
+      trek_id: seedId('trek:kedarkantha'),
+      start_date: '2020-01-01',
+      end_date: '2020-01-05',
+      price_minor: 100000,
+      seats_total: 10,
+      seats_left: 10,
+    });
+    expect(past.error?.code).toBe('22023');
+  });
+
+  it('counts a review toward an operator only when the verified log names that operator', async () => {
+    const seeded = await anon.from('reviews').select('is_verified').eq('id', seedId('review:r1')).single();
+    expect(seeded.data!.is_verified).toBe(true);
+
+    // verified-hampta is verified but names no operator, so a review of Snowline does not count.
+    const review = await clients.verified
+      .from('reviews')
+      .insert({
+        user_id: uid('verified'),
+        trek_id: seedId('trek:kedarkantha'),
+        operator_id: seedId('operator:snowline-expeditions'),
+        trek_log_id: seedId('log:verified-hampta'),
+        rating_overall: 1,
+        body: 'RLS test review that must not count.',
+      })
+      .select('id, is_verified, trek_id')
+      .single();
+    expect(review.error).toBeNull();
+    try {
+      expect(review.data!.is_verified).toBe(false);
+      expect(review.data!.trek_id).toBe(seedId('trek:hampta-pass'));
+      const snowline = await anon.from('operators').select('rating_count').eq('id', seedId('operator:snowline-expeditions')).single();
+      expect(snowline.data!.rating_count).toBe(0);
+    } finally {
+      await clients.verified.from('reviews').delete().eq('id', review.data!.id);
+    }
+  });
+});

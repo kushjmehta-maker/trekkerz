@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Skeleton } from '@/components/ui/skeleton';
 import { requireUser } from '@/lib/auth/session';
 import { LOG_SELECT, toLogbookEntry } from '@/lib/data/profiles';
+import { getListedOperators } from '@/lib/data/operators';
 import { getTrekSummaries } from '@/lib/data/treks';
 import { siteUrl } from '@/lib/env';
 import { t } from '@/lib/i18n';
@@ -43,7 +44,7 @@ export default function LogbookPage() {
 async function LogbookContent() {
   const user = await requireUser('/account/logbook');
   const supabase = await createClient();
-  const [logs, certs, treks] = await Promise.all([
+  const [logs, certs, treks, operators] = await Promise.all([
     supabase.from('trek_logs').select(LOG_SELECT).eq('user_id', user.id).order('start_date', { ascending: false }),
     supabase
       .from('certifications')
@@ -51,6 +52,7 @@ async function LogbookContent() {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false }),
     getTrekSummaries(),
+    getListedOperators(),
   ]);
   const entries = sortByRecent((logs.data ?? []).map(toLogbookEntry));
   const stats = logbookStats(entries);
@@ -87,7 +89,7 @@ async function LogbookContent() {
           <h2 className="font-semibold">{t('logbook.addTitle')}</h2>
         </CardHeader>
         <CardContent>
-          <LogForm userId={user.id} treks={trekOptions} />
+          <LogForm userId={user.id} treks={trekOptions} operators={operators.map((o) => ({ id: o.id, name: o.name }))} />
         </CardContent>
       </Card>
 

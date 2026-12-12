@@ -123,6 +123,11 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/account/logbook` | Your logbook: stats, add past treks with optional evidence, send self-reported treks for verification, certificates |
 | `/u/[handle]` | Public profile: tier, stats, badges, contributions, verified certificates and trek history. Shareable, not indexed. |
 | `/u/[handle]/cv.pdf` | Downloadable trek CV (PDF) |
+| `/operators`, `/operators/[slug]` | Listed operators: full safety disclosure ("Not disclosed" for gaps), departures, verified rating, reviews |
+| `/operators/[slug]/review` | Review an operator from one of your logged treks |
+| `/treks/[slug]/operators` | Compare table: operators side by side for one trek, ranked by safety disclosure then next departure (never by payment) |
+| `/operator`, `/operator/register` | Operator dashboard: your operators, and self-service registration (reviewed by staff before listing) |
+| `/operator/[id]`, `/operator/[id]/safety`, `/operator/[id]/batches` | Company profile, safety disclosure form, and batch management |
 
 ## How it fits together
 
@@ -172,6 +177,17 @@ Trust rules already enforced in the database:
 
 Abandoned uploads (a file chosen but the form never submitted) stay in the `evidence` bucket. They
 are private and harmless, but a periodic clean-up job is a good idea once usage grows.
+
+### Operators
+
+1. A company registers at `/operator/register`. It is **unlisted** until staff approve it and
+   **unverified** until staff check its licence; only verified operators can take bookings.
+2. The operator fills in the safety disclosure (every blank shows as "Not disclosed" and lowers
+   its position) and adds batches. Seats left are derived from bookings by the database.
+3. Trekkers compare operators per trek at `/treks/[slug]/operators`. Ranking ignores sponsorship
+   and commission; sponsored operators are labelled.
+4. Reviews count toward the rating only when backed by a completed booking or a moderator-verified
+   log naming that operator.
 
 ### Contributing trek data
 

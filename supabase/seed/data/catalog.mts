@@ -199,15 +199,17 @@ export interface SeedLog {
   end: string;
   status: 'self' | 'pending' | 'verified';
   evidenceType: 'gpx' | 'certificate' | 'booking' | 'photo' | null;
+  /** The operator the trek was done with; a verified log naming it makes operator reviews count. */
+  operator?: string;
   /** File in the owner's evidence folder, uploaded by upload-files.mts. Pending logs need one. */
   evidenceFile?: string;
 }
 
 export const trekLogs: SeedLog[] = [
-  { key: 'trekker-kareri', user: 'trekker', trek: 'kareri-lake', start: '2025-10-10', end: '2025-10-12', status: 'self', evidenceType: null },
+  { key: 'trekker-kareri', user: 'trekker', trek: 'kareri-lake', start: '2025-10-10', end: '2025-10-12', status: 'self', evidenceType: null, operator: 'snowline-expeditions' },
   { key: 'trekker-beaskund', user: 'trekker', trek: 'beas-kund', start: '2026-05-16', end: '2026-05-19', status: 'pending', evidenceType: 'certificate', evidenceFile: 'beas-kund-certificate.pdf' },
-  { key: 'verified-kedarkantha', user: 'verified', trek: 'kedarkantha', start: '2024-12-20', end: '2024-12-25', status: 'verified', evidenceType: 'certificate' },
-  { key: 'verified-brahmatal', user: 'verified', trek: 'brahmatal', start: '2025-01-15', end: '2025-01-20', status: 'verified', evidenceType: 'certificate' },
+  { key: 'verified-kedarkantha', user: 'verified', trek: 'kedarkantha', start: '2024-12-20', end: '2024-12-25', status: 'verified', evidenceType: 'certificate', operator: 'ridgeline-trek-co' },
+  { key: 'verified-brahmatal', user: 'verified', trek: 'brahmatal', start: '2025-01-15', end: '2025-01-20', status: 'verified', evidenceType: 'certificate', operator: 'ridgeline-trek-co' },
   { key: 'verified-hampta', user: 'verified', trek: 'hampta-pass', start: '2025-06-10', end: '2025-06-14', status: 'verified', evidenceType: 'gpx' },
   { key: 'expert-rupin', user: 'expert', trek: 'rupin-pass', start: '2023-05-20', end: '2023-05-27', status: 'verified', evidenceType: 'certificate' },
   { key: 'expert-pinparvati', user: 'expert', trek: 'pin-parvati-pass', start: '2024-08-05', end: '2024-08-15', status: 'verified', evidenceType: 'gpx' },

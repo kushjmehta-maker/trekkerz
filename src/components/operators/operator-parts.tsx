@@ -1,0 +1,172 @@
+import Link from 'next/link';
+import { BadgeCheck, CalendarDays, Megaphone, ShieldQuestion, Star } from 'lucide-react';
+import { TierBadge } from '@/components/common/tier-badge';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type { OperatorReview, PublicBatch } from '@/lib/data/operators';
+import { formatDate, formatDateRange } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { formatMoney } from '@/lib/money';
+import { SAFETY_FIELDS, type SafetyDisclosure } from '@/lib/operators/disclosure';
+import { isDisclosed, ratingSummary, safetyValue } from '@/lib/operators/format';
+import { cn } from 'cn';
+
+export function OperatorStatusBadges({ verified, sponsored }: { verified: boolean; sponsored: boolean }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {verified ? (
+        <Badge variant="success" title={t('operatorsPage.verifiedHelp')}>
+          <BadgeCheck aria-hidden="true" />
+          {t('operatorsPage.verified')}
+        </Badge>
+      ) : (
+        <Badge variant="secondary" title={t('operatorsPage.unverifiedHelp')}>
+          <ShieldQuestion aria-hidden="true" />
+          {t('operatorsPage.unverified')}
+        </Badge>
+      )}
+      {sponsored ? (
+        <Badge variant="outline" title={t('operatorsPage.sponsoredHelp')}>
+          <Megaphone aria-hidden="true" />
+          {t('operatorsPage.sponsored')}
+        </Badge>
+      ) : null}
+    </span>
+  );
+}
+
+export function RatingLine({ avg, count, className }: { avg: number | null; count: number; className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1 text-sm', className)}>
+      <Star className={cn('size-4', avg !== null ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground')} aria-hidden="true" />
+      {ratingSummary(avg, count)}
+    </span>
+  );
+}
+
+/** Every safety field, always shown. Missing answers read "Not disclosed". */
+export function SafetyList({ safety }: { safety: SafetyDisclosure | null }) {
+  return (
+    <dl className="divide-y rounded-lg border">
+      {SAFETY_FIELDS.map((field) => (
+        <div key={field} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
+          <dt className="text-sm font-medium">{t(`operatorSafety.fields.${field}`)}</dt>
+          <dd className={cn('text-sm whitespace-pre-line', !isDisclosed(safety, field) && 'text-muted-foreground italic')}>
+            {safetyValue(safety, field)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function BatchList({
+  batches,
+  operatorName,
+  bookable,
+  showTrek = true,
+}: {
+  batches: PublicBatch[];
+  operatorName: string;
+  bookable: boolean;
+  showTrek?: boolean;
+}) {
+  if (batches.length === 0) return <p className="text-sm text-muted-foreground">{t('operatorsPage.noBatches')}</p>;
+  return (
+    <ul className="divide-y rounded-lg border">
+      {batches.map((batch) => {
+        const open = batch.status === 'open' && batch.seatsLeft > 0;
+        return (
+          <li key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="space-y-0.5">
+              {showTrek ? (
+                <Link href={`/treks/${batch.trekSlug}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  {batch.trekName}
+                </Link>
+              ) : null}
+              <p className="flex items-center gap-1.5 text-sm">
+                <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                {formatDateRange(batch.startDate, batch.endDate)}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatMoney(batch.price.amountMinor, batch.price.currency)} {t('operatorsPage.perPerson')} ·{' '}
+                {open ? t('operatorsPage.seatsLeft', { count: batch.seatsLeft }) : t('operatorsPage.full')}
+              </p>
+            </div>
+            {open && bookable ? (
+              <Button asChild size="sm">
+                <Link
+                  href={`/book/${batch.id}`}
+                  aria-label={t('operatorsPage.bookLabel', {
+                    trek: batch.trekName,
+                    operator: operatorName,
+                    date: formatDate(batch.startDate),
+                  })}
+                >
+                  {t('operatorsPage.book')}
+                </Link>
+              </Button>
+            ) : open ? (
+              <span className="text-xs text-muted-foreground">{t('operatorsPage.bookingSoon')}</span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ReviewList({ reviews }: { reviews: OperatorReview[] }) {
+  if (reviews.length === 0) return <p className="text-sm text-muted-foreground">{t('operatorsPage.noReviews')}</p>;
+  return (
+    <ul className="space-y-4">
+      {reviews.map((review) => (
+        <li key={review.id} className="space-y-2 rounded-lg border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 font-medium" aria-label={t('reviewForm.stars', { n: review.ratingOverall })}>
+              {Array.from({ length: 5 }, (_, i) => (
+                <Star
+                  key={i}
+                  className={cn('size-4', i < review.ratingOverall ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40')}
+                  aria-hidden="true"
+                />
+              ))}
+            </span>
+            <Badge variant={review.isVerified ? 'success' : 'secondary'}>
+              {review.isVerified ? <BadgeCheck aria-hidden="true" /> : null}
+              {review.isVerified ? t('operatorsPage.reviewVerified') : t('operatorsPage.reviewSelf')}
+            </Badge>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {review.author ? (
+              <>
+                <Link href={`/u/${review.author.handle}`} className="font-medium text-foreground hover:underline">
+                  {review.author.displayName}
+                </Link>
+                <TierBadge tier={review.author.tier} />
+              </>
+            ) : null}
+            {review.trek ? (
+              <Link href={`/treks/${review.trek.slug}`} className="hover:underline">
+                {review.trek.name}
+              </Link>
+            ) : null}
+            {review.trekkedOn ? <span>{t('operatorsPage.trekkedOn', { date: formatDate(review.trekkedOn) })}</span> : null}
+          </p>
+          {review.ratingSafety || review.ratingGuides || review.ratingFood ? (
+            <p className="text-sm">
+              {[
+                review.ratingSafety ? `${t('operatorsPage.ratingSafety')} ${review.ratingSafety}/5` : null,
+                review.ratingGuides ? `${t('operatorsPage.ratingGuides')} ${review.ratingGuides}/5` : null,
+                review.ratingFood ? `${t('operatorsPage.ratingFood')} ${review.ratingFood}/5` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : null}
+          {review.body ? <p className="text-sm whitespace-pre-line">{review.body}</p> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

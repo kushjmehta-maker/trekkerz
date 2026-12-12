@@ -42,3 +42,8 @@ export function canAccessArea(roles: readonly RoleGrant[], area: Area): boolean 
 export function canReviewContent(roles: readonly RoleGrant[], tier: Tier): boolean {
   return isStaff(roles) || tierAtLeast(tier, 'trail_expert');
 }
+
+/** Operator admins manage their own operators; staff can manage any. */
+export function canManageOperator(roles: readonly RoleGrant[], operatorId: string): boolean {
+  return operatorIds(roles).includes(operatorId) || isStaff(roles);
+}

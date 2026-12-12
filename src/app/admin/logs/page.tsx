@@ -32,7 +32,7 @@ async function Logs() {
     .from('trek_logs')
     .select(
       `id, custom_name, start_date, end_date, max_altitude_m, evidence_type, evidence_path, created_at,
-       treks(name), owner:profiles!trek_logs_user_id_fkey(display_name, handle, tier)`,
+       treks(name), operators(name), owner:profiles!trek_logs_user_id_fkey(display_name, handle, tier)`,
     )
     .eq('verification_status', 'pending')
     .order('created_at')
@@ -52,6 +52,9 @@ async function Logs() {
                 {t('review.dates', { start: formatDate(log.start_date), end: formatDate(log.end_date) })} ·{' '}
                 {formatAltitude(log.max_altitude_m)}
               </p>
+              {log.operators ? (
+                <p className="text-sm">{t('review.claimedOperator', { operator: log.operators.name })}</p>
+              ) : null}
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 {log.owner?.display_name} <span className="text-muted-foreground">@{log.owner?.handle}</span>
                 {log.owner ? <TierBadge tier={log.owner.tier} /> : null}

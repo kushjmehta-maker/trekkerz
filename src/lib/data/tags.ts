@@ -3,6 +3,8 @@ export const tags = {
   treks: 'treks',
   batches: 'batches',
   regions: 'regions',
+  operators: 'operators',
+  operator: (slug: string) => `operator:${slug}`,
   trek: (slug: string) => `trek:${slug}`,
   community: (trekId: string) => `trek-community:${trekId}`,
 } as const;

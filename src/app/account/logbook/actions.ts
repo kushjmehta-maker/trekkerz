@@ -103,6 +103,7 @@ export async function addTrekLog(_prev: LogFormState, formData: FormData): Promi
     max_altitude_m: maxAltitudeM,
     evidence_type: log.evidenceType,
     evidence_path: log.evidencePath,
+    operator_id: log.operatorId,
     verification_status: pending ? 'pending' : 'self',
   });
   if (error) {

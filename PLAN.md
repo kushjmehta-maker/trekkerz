@@ -86,7 +86,7 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 | `/treks`, `/treks/[slug]`, `/compare/[a-vs-b]`, `/regions/[slug]`, `sitemap.xml` | public | 2 |
 | `/contribute/new`, `/treks/[slug]/edit`, `/admin/revisions`, `/admin/drafts/[id]`, `/admin/logs`, `/admin/certifications` | verified+ / trail expert, moderator | 3 |
 | `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public (shareable, `noindex`) | 4 |
-| `/operators/[slug]`, `/treks/[slug]/operators`, `/operator/*` | public / operator_admin | 5 |
+| `/operators`, `/operators/[slug]`, `/operators/[slug]/review`, `/treks/[slug]/operators`, `/operator`, `/operator/register`, `/operator/[id]/{safety,batches}` | public / signed-in / operator_admin | 5 |
 | `/book/[batchId]`, `/account/bookings`, `/api/payments/razorpay/webhook` | signed-in / server | 6 |
 | `/next-trek` | all | 7 |
 | `/api/out/[partnerId]` | all | 8 |
@@ -129,6 +129,14 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Public profile** (`/u/[handle]`): shareable but `noindex`, since people did not sign up to appear in search results. Cached per handle and per user; logbook, profile and moderation actions invalidate it at once, and Q&A counts catch up within minutes.
 - **Trek CV:** `pdf-lib` with the built-in Helvetica fonts (no font files, about 2 KB per page). Text is converted to WinAnsi; names in scripts Helvetica cannot draw (for example Devanagari) fall back to the handle. Long logbooks paginate with a repeated table header.
 
+## Decisions made during milestone 5
+
+- **Two operator flags:** `listed` (approved by staff to appear publicly) and `verified` (licence checked; required to take bookings). Self-registered operators start unlisted and unverified; a user can manage at most 3 operators and register one at a time while a registration is pending (`public.register_operator`). Only staff can change `listed`, `verified`, `sponsored` or the URL slug; only admins can change `commission_bps` (default 10%).
+- **Ranking:** compare tables and the operators index use `rankOperators` (`src/lib/operators/disclosure.ts`): number of safety fields disclosed (an honest "No" counts), then the soonest open departure, then name. Its input type has no sponsorship or commission field, and a unit test proves toggling `sponsored` cannot change the order. Sponsored operators get a visible label.
+- **Safety fields** are tri-state in the form (Yes / No / Not disclosed). Anything missing is rendered as "Not disclosed", never hidden.
+- **Batches:** prices are entered in whole rupees and stored in paise. `seats_left` is derived by the `guard_batch` trigger (total minus seats already taken); operators cannot set it. Batches must start today or later, and trek, dates and currency are fixed once seats are booked. Cancelled and closed batches are hidden publicly.
+- **Operator reviews:** a review counts toward an operator's rating only if the trekker completed a Trekkerz booking with that operator, or a moderator verified a trek log that names that operator (`trek_logs.operator_id`, chosen when logging). The moderation queue shows the claimed operator so moderators check the evidence matches. One review per trekker per operator per trek.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -137,7 +145,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 2. ✅ **Trek Atlas:** listing + filters + FTS, detail page (map, elevation, itinerary, safety block, gear, Q&A, conditions), SSG/ISR, meta, JSON-LD, sitemap, A-vs-B pages.
 3. ✅ **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
 4. ✅ **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (`pdf-lib`).
-5. **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
+5. ✅ **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
 6. **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
 7. **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
 8. **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
