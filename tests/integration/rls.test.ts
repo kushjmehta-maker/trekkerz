@@ -200,9 +200,14 @@ describe('operators', () => {
     expect(rating.error?.code).toBe('42501');
   });
 
-  it('hides bookings from other operators and the public', async () => {
-    const { data } = await clients.member.from('bookings').select('id');
-    expect(data).toEqual([]);
+  it('hides bookings from other users, other operators and the public', async () => {
+    const own = await clients.member.from('bookings').select('user_id');
+    expect(own.data!.length).toBeGreaterThan(0);
+    expect(own.data!.every((b) => b.user_id === uid('member'))).toBe(true);
+    expect((await clients.trekker.from('bookings').select('id').eq('id', seedId('booking:member-b0'))).data).toEqual([]);
+    expect((await anon.from('bookings').select('id')).data).toEqual([]);
+    const operatorView = await clients.operator.from('bookings').select('batches(operator_id)');
+    expect(operatorView.data!.every((b) => b.batches?.operator_id === ridgeline)).toBe(true);
   });
 });
 
@@ -574,6 +579,103 @@ describe('operator onboarding and batches', () => {
       expect(snowline.data!.rating_count).toBe(0);
     } finally {
       await clients.verified.from('reviews').delete().eq('id', review.data!.id);
+    }
+  });
+});
+
+describe('bookings', () => {
+  const b1 = seedId('batch:b1');
+  const book = (client: Client, batchId: string, count = 1, mode: 'deposit' | 'full' = 'deposit') =>
+    client.rpc('create_booking', {
+      p_batch_id: batchId,
+      p_trekkers_count: count,
+      p_trekker_details: Array.from({ length: count }, (_, i) => ({ name: `RLS Trekker ${i}`, age: 30 })),
+      p_payment_mode: mode,
+      p_contact_name: 'RLS Tester',
+      p_contact_phone: '+91 90000 00001',
+      p_emergency_name: 'RLS Emergency',
+      p_emergency_phone: '+91 90000 00002',
+    });
+  const seats = async (batchId: string) => (await anon.from('batches').select('seats_left').eq('id', batchId).single()).data!.seats_left;
+
+  it('prices server-side, holds seats, and lets only the buyer and operator see the booking', async () => {
+    const before = await seats(b1);
+    const created = await book(clients.member, b1, 2);
+    expect(created.error).toBeNull();
+    const booking = created.data as { id: string; amount_minor: number; payable_now_minor: number };
+    try {
+      expect(booking.amount_minor).toBe(2 * 1_250_000);
+      expect(booking.payable_now_minor).toBe(500_000);
+      expect(await seats(b1)).toBe(before - 2);
+
+      expect((await clients.member.from('bookings').select('id').eq('id', booking.id)).data).toHaveLength(1);
+      expect((await clients.operator.from('bookings').select('id').eq('id', booking.id)).data).toHaveLength(1);
+      expect((await clients.trekker.from('bookings').select('id').eq('id', booking.id)).data).toEqual([]);
+      expect((await anon.from('bookings').select('id').eq('id', booking.id)).data).toEqual([]);
+
+      // No direct writes: the buyer cannot mark it paid, and only the service role can confirm.
+      const forged = await clients.member.from('bookings').update({ payment_status: 'paid' }).eq('id', booking.id).select('id');
+      expect(forged.data).toEqual([]);
+      expect((await clients.member.rpc('confirm_booking_payment', { p_order_id: 'x', p_payment_id: 'y' })).error?.code).toBe('42501');
+      expect((await clients.member.rpc('attach_payment_order', { p_booking_id: booking.id, p_provider: 'razorpay', p_order_id: 'x' })).error?.code).toBe('42501');
+
+      const cancelled = await clients.member.rpc('cancel_pending_booking', { p_booking_id: booking.id });
+      expect(cancelled.error).toBeNull();
+      expect(await seats(b1)).toBe(before);
+    } finally {
+      await clients.admin.from('bookings').delete().eq('id', booking.id);
+    }
+  });
+
+  it('refuses unverified operators, too many seats and anonymous callers', async () => {
+    expect((await book(clients.member, seedId('batch:b2'))).error?.code).toBe('22023');
+    expect((await book(clients.member, b1, 11)).error?.code).toBe('22023');
+    expect((await book(anon, b1)).error).not.toBeNull();
+  });
+
+  it('confirms test payments once and returns the seats when an admin removes the booking', async () => {
+    const before = await seats(b1);
+    const created = await book(clients.member, b1, 1, 'full');
+    const id = (created.data as { id: string }).id;
+    try {
+      const first = await clients.member.rpc('confirm_mock_payment', { p_booking_id: id });
+      expect(first.error).toBeNull();
+      expect(first.data).toBe(id);
+      const again = await clients.member.rpc('confirm_mock_payment', { p_booking_id: id });
+      expect(again.data).toBeNull();
+      const paid = await clients.member.from('bookings').select('payment_status, provider').eq('id', id).single();
+      expect(paid.data).toEqual({ payment_status: 'paid', provider: 'mock' });
+      expect((await clients.trekker.rpc('confirm_mock_payment', { p_booking_id: id })).error?.code).toBe('P0002');
+    } finally {
+      const removed = await clients.admin.from('bookings').delete().eq('id', id).select('id');
+      expect(removed.data).toHaveLength(1);
+      expect(await seats(b1)).toBe(before);
+    }
+  });
+
+  it("lets only the operator mark completion, which verifies the trekker's log", async () => {
+    const booking = seedId('booking:member-b0');
+    expect((await clients.member.rpc('set_booking_completion', { p_booking_id: booking, p_status: 'completed' })).error?.code).toBe('42501');
+    expect((await clients.verified.rpc('set_booking_completion', { p_booking_id: booking, p_status: 'completed' })).error?.code).toBe('42501');
+    const upcoming = await clients.operator.rpc('set_booking_completion', { p_booking_id: seedId('booking:trekker-b1'), p_status: 'completed' });
+    expect(upcoming.error?.code).toBe('22023');
+
+    try {
+      const marked = await clients.operator.rpc('set_booking_completion', { p_booking_id: booking, p_status: 'completed' });
+      expect(marked.error).toBeNull();
+      const log = await anon
+        .from('trek_logs')
+        .select('verification_status, evidence_type, operator_id')
+        .eq('booking_id', booking)
+        .single();
+      expect(log.data).toEqual({ verification_status: 'verified', evidence_type: 'booking', operator_id: seedId('operator:ridgeline-trek-co') });
+      const tier = await anon.from('profiles').select('tier').eq('user_id', uid('member')).single();
+      expect(tier.data!.tier).toBe('trekker');
+      expect((await clients.operator.rpc('set_booking_completion', { p_booking_id: booking, p_status: 'no_show' })).error?.code).toBe('22023');
+    } finally {
+      const reset = await clients.admin.rpc('set_booking_completion', { p_booking_id: booking, p_status: 'pending' });
+      expect(reset.error).toBeNull();
+      expect((await anon.from('trek_logs').select('id').eq('booking_id', booking)).data).toEqual([]);
     }
   });
 });

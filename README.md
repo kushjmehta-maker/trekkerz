@@ -33,12 +33,15 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` locally; your domain in production | auth email links, metadata |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > API Keys | app |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same page (`sb_publishable_...`) | app |
-| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only | not used yet (milestones 3/6) |
+| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook |
 | `SUPABASE_DB_URL` | Supabase > Connect > Direct connection. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
 | `SEED_USER_PASSWORD` | any random string, 8+ characters | seed and dev login |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | optional MapLibre style JSON; defaults to OpenFreeMap (no key) | trek maps |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay Dashboard > Account & Settings > API Keys (test keys first) | payments; without them, dev uses a test button and production disables booking |
+| `RAZORPAY_WEBHOOK_SECRET` | the secret you set when adding the webhook in Razorpay | `/api/payments/razorpay/webhook` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | resend.com API key and a sender on a verified domain | booking emails; without them emails are printed to the server log |
 
 The direct database connection is IPv6-only on Supabase. If your network has no IPv6, use the
 **Session pooler** connection string instead.
@@ -97,7 +100,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run test:db` | RLS integration tests against your Supabase project (run `db:seed` first) |
 | `npm run build` | Production build |
 | `npm run db:migrate` | Apply new files in `supabase/migrations` |
-| `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload the sample GPX files |
+| `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
@@ -128,6 +131,10 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/treks/[slug]/operators` | Compare table: operators side by side for one trek, ranked by safety disclosure then next departure (never by payment) |
 | `/operator`, `/operator/register` | Operator dashboard: your operators, and self-service registration (reviewed by staff before listing) |
 | `/operator/[id]`, `/operator/[id]/safety`, `/operator/[id]/batches` | Company profile, safety disclosure form, and batch management |
+| `/book/[batchId]` | Book a departure: trekkers, contact and emergency contact, deposit (20%) or full payment |
+| `/account/bookings`, `/account/bookings/[id]` | Your bookings; pay within the 15-minute seat hold, cancel unpaid bookings |
+| `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
+| `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
 
 ## How it fits together
 
@@ -188,6 +195,22 @@ are private and harmless, but a periodic clean-up job is a good idea once usage 
    and commission; sponsored operators are labelled.
 4. Reviews count toward the rating only when backed by a completed booking or a moderator-verified
    log naming that operator.
+
+### Booking and payments
+
+1. A trekker picks a departure from a verified operator and fills in trekkers, contact and an
+   emergency contact. The database prices the booking and holds the seats for 15 minutes.
+2. They pay the deposit (20%) or the full amount. With Razorpay keys set, Razorpay Checkout opens;
+   in development without keys, a **Complete test payment** button stands in (refused in
+   production and whenever the seed has not enabled test payments).
+3. The payment is confirmed on the server (signature check) and by the webhook. The trekker and
+   the operator get confirmation emails (printed to the server log without a Resend key).
+4. After the trek starts, the operator marks the booking **Completed** or **No-show**. Completed
+   adds a verified trek to the trekker's logbook and makes their review of that operator count.
+
+To test Razorpay locally, set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (test mode) and
+`SUPABASE_SECRET_KEY` in `.env.local`, then use Razorpay's test cards. The webhook needs a public
+URL (for example a tunnel) and `RAZORPAY_WEBHOOK_SECRET`.
 
 ### Contributing trek data
 

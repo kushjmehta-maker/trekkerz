@@ -87,6 +87,9 @@ async function AccountContent() {
           <Button asChild variant="outline">
             <Link href={`/u/${user.profile.handle}`}>{t('logbook.viewProfile')}</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link href="/account/bookings">{t('bookings.title')}</Link>
+          </Button>
         </CardContent>
       </Card>
 

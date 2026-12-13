@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { canManageOperator } from '@/lib/auth/roles';
 import { getCurrentUser } from '@/lib/auth/session';
 import { databaseMessage } from '@/lib/data/errors';
-import { tags } from '@/lib/data/tags';
+import { profileTag, tags } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 import { formFields } from '@/lib/validation/community';
@@ -216,4 +216,23 @@ export async function updateBatch(_prev: OperatorFormState, formData: FormData):
   invalidateOperator(operator.slug);
   refresh();
   return { status: 'saved', message: t('operator.batchUpdated'), savedAt: Date.now() };
+}
+
+/** Completed verifies the trekker's logbook entry (and their review); no-show does not. */
+export async function markCompletion(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
+  const ctx = await managedOperator(formData);
+  const bookingId = formData.get('bookingId');
+  const status = formData.get('status');
+  if (!ctx || typeof bookingId !== 'string' || (status !== 'completed' && status !== 'no_show')) {
+    return { status: 'error', message: t('operator.saveFailed') };
+  }
+  const { supabase, operator } = ctx;
+  const { data: booking } = await supabase.from('bookings').select('user_id').eq('id', bookingId).maybeSingle();
+  const { error } = await supabase.rpc('set_booking_completion', { p_booking_id: bookingId, p_status: status });
+  if (error) return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')) };
+
+  if (booking) updateTag(profileTag(booking.user_id));
+  invalidateOperator(operator.slug);
+  refresh();
+  return { status: 'saved', message: t('operatorBookings.marked'), savedAt: Date.now() };
 }

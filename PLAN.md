@@ -87,7 +87,7 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 | `/contribute/new`, `/treks/[slug]/edit`, `/admin/revisions`, `/admin/drafts/[id]`, `/admin/logs`, `/admin/certifications` | verified+ / trail expert, moderator | 3 |
 | `/account/logbook`, `/u/[handle]`, `/u/[handle]/cv.pdf` | owner / public (shareable, `noindex`) | 4 |
 | `/operators`, `/operators/[slug]`, `/operators/[slug]/review`, `/treks/[slug]/operators`, `/operator`, `/operator/register`, `/operator/[id]/{safety,batches}` | public / signed-in / operator_admin | 5 |
-| `/book/[batchId]`, `/account/bookings`, `/api/payments/razorpay/webhook` | signed-in / server | 6 |
+| `/book/[batchId]`, `/account/bookings`, `/account/bookings/[id]`, `/operator/[id]/bookings`, `/api/payments/razorpay/webhook` | signed-in / operator_admin / Razorpay | 6 |
 | `/next-trek` | all | 7 |
 | `/api/out/[partnerId]` | all | 8 |
 | `/admin`, `/admin/reports`, `/admin/operators` | moderator/admin | 9 |
@@ -137,6 +137,16 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Batches:** prices are entered in whole rupees and stored in paise. `seats_left` is derived by the `guard_batch` trigger (total minus seats already taken); operators cannot set it. Batches must start today or later, and trek, dates and currency are fixed once seats are booked. Cancelled and closed batches are hidden publicly.
 - **Operator reviews:** a review counts toward an operator's rating only if the trekker completed a Trekkerz booking with that operator, or a moderator verified a trek log that names that operator (`trek_logs.operator_id`, chosen when logging). The moderation queue shows the claimed operator so moderators check the evidence matches. One review per trekker per operator per trek.
 
+## Decisions made during milestone 6
+
+- **Seat holds:** `public.create_booking` (security definer) locks the batch row, checks the operator is listed and verified and the batch is open and in the future, computes the price and deposit itself (20%, `private.deposit_bps()`, mirrored in `src/lib/booking/pricing.ts`), takes the seats and holds them for 15 minutes. A user can have at most 3 unpaid holds. Lapsed holds are released when that batch is next booked and every 5 minutes by a `pg_cron` job.
+- **Payments:** a `PaymentProvider` choice in `src/lib/payments/config.ts`: Razorpay when `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` are set; otherwise, outside production only, a "test payment" button. With no keys in production, online booking is switched off rather than faked. Razorpay is called over REST with `fetch` (no SDK); Checkout's script loads only when the trekker presses Pay.
+- **Confirming payment:** the Checkout success handler's signature (HMAC of `order_id|payment_id`) is verified on the server, then `confirm_booking_payment` runs with the secret key. The webhook (`payment.captured`, `order.paid`) does the same after checking `X-Razorpay-Signature` over the raw body, so bookings confirm even if the tab closes. Confirmation is idempotent and returns the booking only the first time, so emails go out once. A payment that arrives after its hold lapsed retakes the seats if available; otherwise the booking is flagged `needs_attention` for a refund.
+- **Privileged functions:** `attach_payment_order`, `confirm_booking_payment` and `release_expired_holds` are executable by `service_role` only. `confirm_mock_payment` refuses unless `private.app_settings.mock_payments` is true, which only the seed sets. Admins may delete unpaid or test bookings (seats are returned); real paid bookings cannot be deleted.
+- **Completion:** `set_booking_completion` lets the operator's admins (or staff) mark a paid booking completed or no-show once the trek has started, never their own booking. Completed creates (or verifies) the trekker's log with `evidence_type = 'booking'` and the operator, which updates their tier and makes their review of that operator verified. Staff can reset a mistaken mark.
+- **Emails:** Resend REST API when `RESEND_API_KEY` and `EMAIL_FROM` are set, otherwise printed to the server log. Confirmation to the trekker (amounts, balance, cancellation policy, safety note) and a new-booking notice to the operator's contact email. Email failures never fail a booking.
+- **Forms with controlled fields** (booking, logbook, review, batch) submit through `submitWithoutReset`, because React's automatic form reset after an action left controlled selects showing a stale value.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -146,7 +156,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 3. ✅ **Contributions and verification:** revisions, GPX upload/preview, moderator queues, automatic tier upgrades.
 4. ✅ **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (`pdf-lib`).
 5. ✅ **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
-6. **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
+6. ✅ **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
 7. **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
 8. **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
 9. **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).

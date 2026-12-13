@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { submitWithoutReset } from '@/components/common/submit-without-reset';
 import { t } from '@/lib/i18n';
 import { OTHER_TREK, USER_EVIDENCE_TYPES } from '@/lib/logbook/evidence';
 import type { TrekLogFormValues } from '@/lib/validation/logbook';
@@ -77,7 +78,7 @@ function LogFormFields({
     [errors[field] ? `log-${field}-error` : null, hint].filter(Boolean).join(' ') || undefined;
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5" noValidate>
       {state.status === 'error' && state.message ? (
         <Alert variant="destructive">
           <AlertDescription>{state.message}</AlertDescription>

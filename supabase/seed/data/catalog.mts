@@ -118,6 +118,8 @@ export interface SeedBatch {
 }
 
 export const batches: SeedBatch[] = [
+  // Already started, so the operator can mark the seeded booking on it as completed (flow 4).
+  { key: 'b0', operator: 'ridgeline-trek-co', trek: 'brahmatal', start: { daysFromNow: -8 }, priceInr: 12900, seatsTotal: 16, seatsLeft: 14 },
   { key: 'b1', operator: 'ridgeline-trek-co', trek: 'kedarkantha', start: { daysFromNow: 14 }, priceInr: 12500, seatsTotal: 16, seatsLeft: 9 },
   { key: 'b2', operator: 'bugyal-trails', trek: 'kedarkantha', start: { daysFromNow: 21 }, priceInr: 10900, seatsTotal: 20, seatsLeft: 14 },
   { key: 'b3', operator: 'deodar-trekking-collective', trek: 'kedarkantha', start: { daysFromNow: 28 }, priceInr: 9500, seatsTotal: 24, seatsLeft: 20 },
@@ -128,6 +130,12 @@ export const batches: SeedBatch[] = [
   { key: 'b8', operator: 'ridgeline-trek-co', trek: 'hampta-pass', start: { month: 6, day: 21 }, priceInr: 15900, seatsTotal: 16, seatsLeft: 16 },
   { key: 'b9', operator: 'deodar-trekking-collective', trek: 'bhrigu-lake', start: { month: 5, day: 24 }, priceInr: 10500, seatsTotal: 24, seatsLeft: 24 },
   { key: 'b10', operator: 'ridgeline-trek-co', trek: 'valley-of-flowers', start: { month: 8, day: 2 }, priceInr: 16800, seatsTotal: 16, seatsLeft: 12 },
+];
+
+/** Paid sample bookings (mock provider). Seats taken are already reflected in the batches above. */
+export const bookings = [
+  { key: 'member-b0', user: 'member', batch: 'b0', trekkers: ['Test Member', 'Asha Rao'], mode: 'full' as const },
+  { key: 'trekker-b1', user: 'trekker', batch: 'b1', trekkers: ['Test Trekker', 'Vikram Sen'], mode: 'deposit' as const },
 ];
 
 export const gearItems: Array<{ key: string; name: string; category: string }> = [

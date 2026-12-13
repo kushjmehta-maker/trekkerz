@@ -19,6 +19,7 @@ import { densify, toGeoJson, toGpx } from './gpx.mts';
 import { regions, treks } from './data/treks.mts';
 import {
   batches,
+  bookings,
   certifications,
   conditionReports,
   gearItems,
@@ -307,6 +308,50 @@ section(
   ),
 );
 
+const bookingIds = bookings.map((b) => lit(seedId(`booking:${b.key}`))).join(', ');
+
+section(
+  'bookings',
+  // Development only: lets the "test payment" button confirm bookings. Never set in production.
+  `insert into private.app_settings (key, value) values ('mock_payments', 'true') on conflict (key) do update set value = excluded.value;`,
+  // Logs created by marking a seeded booking completed are reset with it.
+  `delete from public.trek_logs where booking_id in (${bookingIds});`,
+  upsert(
+    'public.bookings',
+    bookings.map((b) => {
+      const batch = batches.find((x) => x.key === b.batch)!;
+      const amount = batch.priceInr * 100 * b.trekkers.length;
+      return {
+        id: seedId(`booking:${b.key}`),
+        batch_id: seedId(`batch:${b.batch}`),
+        user_id: userId(b.user),
+        trekkers_count: b.trekkers.length,
+        trekker_details: json(b.trekkers.map((name) => ({ name, age: 30 }))),
+        amount_minor: amount,
+        currency: 'INR',
+        commission_bps: 1000,
+        payment_mode: b.mode,
+        payable_now_minor: b.mode === 'full' ? amount : Math.round(amount * 0.2),
+        payment_status: 'paid',
+        provider: 'mock',
+        provider_order_id: `mock_seed_${b.key}`,
+        provider_payment_id: `mock_pay_seed_${b.key}`,
+        paid_at: raw('now()'),
+        hold_expires_at: null,
+        contact_name: b.trekkers[0],
+        contact_email: `${b.user}@trekkerz.test`,
+        contact_phone: '+91 90000 00000',
+        emergency_name: 'Sample Emergency Contact',
+        emergency_phone: '+91 90000 00009',
+        completion_status: 'pending',
+        completed_confirmed_by: null,
+        completed_at: null,
+        needs_attention: false,
+      };
+    }),
+    'id',
+  ),
+);
 section(
   'logbook',
   upsert(

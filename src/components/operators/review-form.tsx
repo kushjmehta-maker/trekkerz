@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { submitWithoutReset } from '@/components/common/submit-without-reset';
 import { t } from '@/lib/i18n';
 import { cn } from 'cn';
 
@@ -34,7 +35,7 @@ export function ReviewForm({ operatorId, logs }: { operatorId: string; logs: Rev
   const selected = logs.find((log) => log.id === logId);
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form onSubmit={submitWithoutReset(action)} className="space-y-6" noValidate>
       <input type="hidden" name="operatorId" value={operatorId} />
       {state.message ? (
         <Alert variant="destructive">

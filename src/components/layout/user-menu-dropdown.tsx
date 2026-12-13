@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpen, ClipboardCheck, IdCard, LogOut, ShieldCheck, Store, UserRound } from 'lucide-react';
+import { BookOpen, ClipboardCheck, IdCard, LogOut, ShieldCheck, Store, Ticket, UserRound } from 'lucide-react';
 import { signOut } from '@/app/auth/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,12 @@ export function UserMenuDropdown({ displayName, handle, avatarUrl, tier, showOpe
           <Link href="/account">
             <UserRound aria-hidden="true" />
             {t('nav.account')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account/bookings">
+            <Ticket aria-hidden="true" />
+            {t('nav.bookings')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { submitWithoutReset } from '@/components/common/submit-without-reset';
 import { t } from '@/lib/i18n';
 import { BATCH_STATUSES } from '@/lib/validation/operator-constants';
 
@@ -74,7 +75,7 @@ function BatchFields({
   }
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onSubmit={submitWithoutReset(action)} className="space-y-5" noValidate>
       <input type="hidden" name="operatorId" value={operatorId} />
       {state.status === 'error' ? <StateMessage state={state} /> : null}
       <div className="space-y-2">
