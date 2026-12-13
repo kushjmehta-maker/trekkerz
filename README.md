@@ -41,6 +41,7 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_MAP_STYLE_URL` | optional MapLibre style JSON; defaults to OpenFreeMap (no key) | trek maps |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay Dashboard > Account & Settings > API Keys (test keys first) | payments; without them, dev uses a test button and production disables booking |
 | `RAZORPAY_WEBHOOK_SECRET` | the secret you set when adding the webhook in Razorpay | `/api/payments/razorpay/webhook` |
+| `CLICK_HASH_SALT` | any long random string (optional but recommended in production) | hashing visitors for gear click de-duplication |
 | `RESEND_API_KEY`, `EMAIL_FROM` | resend.com API key and a sender on a verified domain | booking emails; without them emails are printed to the server log |
 
 The direct database connection is IPv6-only on Supabase. If your network has no IPv6, use the
@@ -135,6 +136,7 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/account/bookings`, `/account/bookings/[id]` | Your bookings; pay within the 15-minute seat hold, cancel unpaid bookings |
 | `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
 | `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
+| `/api/out/[partnerId]` | Affiliate redirect to a gear partner; records the click (bots and repeat clicks are not counted) |
 | `/next-trek` | Next Trek finder: six questions (plus your logbook when signed in) give 3 suggestions with reasons, within safe difficulty and altitude limits |
 
 ## How it fits together

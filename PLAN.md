@@ -155,6 +155,12 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Preferences** (lakes, meadows, snow, passes, summits, forests, villages, wildflowers) are inferred from trek names and summaries by keyword (`src/lib/next-trek/tags.ts`). Replace with curated tags when the catalogue grows.
 - **Page:** a GET form, so answers live in the URL: results are shareable and work without JavaScript. Signed-in users start from their logbook (rejected logs ignored) and their profile fitness. Reasons are structured codes rendered by `reasonText`, so they translate with the rest of the strings.
 
+## Decisions made during milestone 8
+
+- **Partners near the start:** `public.gear_partners_for_trek` returns rental shops within 50 km (straight line, PostGIS `st_dwithin` on the trek's start point), nearest first, then online shops. Mountain roads make straight-line distances misleading, so the radius is small and the UI says "as the crow flies".
+- **Outbound links** go to `/api/out/[partnerId]?trek=...`, which records the click and redirects (302, `no-store`, `noindex`) to the partner URL with `ref=<affiliate code>` and UTM tags. Only http(s) partner URLs are followed. Links carry `rel="sponsored nofollow noopener"`, robots.txt disallows `/api/`, and every partner list carries an affiliate disclosure.
+- **Click tracking:** `public.record_gear_click` (callable by anyone, because clicks are anonymous) stores the partner, trek, signed-in user if any, and a daily-rotating salted SHA-256 of IP and user agent (`CLICK_HASH_SALT`), never the IP itself. One click per visitor, partner and trek counts per 30 minutes; crawlers and link-preview bots are skipped. Clicks are readable by staff only. Click counts are an engagement metric; affiliate payouts are reconciled with partners' own reports.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -166,7 +172,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 5. ✅ **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
 6. ✅ **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
 7. ✅ **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
-8. **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
+8. ✅ **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
 9. **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
 10. **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1, 2 and 4, README, Vercel deploy.
 

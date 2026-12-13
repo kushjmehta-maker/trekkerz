@@ -311,6 +311,12 @@ section(
 const bookingIds = bookings.map((b) => lit(seedId(`booking:${b.key}`))).join(', ');
 
 section(
+  'test leftovers',
+  // Clicks recorded by the RLS test suite use this visitor-hash prefix.
+  `delete from public.gear_clicks where visitor_hash like '${'f'.repeat(48)}%';`,
+);
+
+section(
   'bookings',
   // Development only: lets the "test payment" button confirm bookings. Never set in production.
   `insert into private.app_settings (key, value) values ('mock_payments', 'true') on conflict (key) do update set value = excluded.value;`,

@@ -679,3 +679,30 @@ describe('bookings', () => {
     }
   });
 });
+
+describe('gear', () => {
+  const kedarkantha = seedId('trek:kedarkantha');
+
+  it('lists rental partners near the start before online shops', async () => {
+    const { data, error } = await anon.rpc('gear_partners_for_trek', { p_trek_id: kedarkantha });
+    expect(error).toBeNull();
+    expect(data!.map((p) => p.city)).toEqual(['Sankri', 'Online']);
+    expect(Number(data![0].distance_km)).toBeLessThan(5);
+  });
+
+  it('records each visitor click once per half hour and keeps clicks private', async () => {
+    const partner = seedId('partner:online');
+    const hash = 'f'.repeat(48) + Date.now().toString(16).padStart(16, '0').slice(-16);
+    const first = await anon.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
+    expect(first.data).toBe(true);
+    const again = await anon.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
+    expect(again.data).toBe(false);
+    expect((await anon.rpc('record_gear_click', { p_partner_id: partner, p_visitor_hash: 'not-a-hash' })).error?.code).toBe('22023');
+
+    expect((await anon.from('gear_clicks').select('id')).data).toEqual([]);
+    expect((await clients.member.from('gear_clicks').select('id')).data).toEqual([]);
+    const staff = await clients.moderator.from('gear_clicks').select('id').eq('visitor_hash', hash);
+    expect(staff.data).toHaveLength(1);
+    expect((await anon.from('gear_clicks').insert({ partner_id: partner })).error).not.toBeNull();
+  });
+});

@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"gear_clicks": {
                   Row: {
-                    "created_at": string,"id": number,"partner_id": string,"trek_id": string | null,"user_id": string | null
+                    "created_at": string,"id": number,"partner_id": string,"trek_id": string | null,"user_id": string | null,"visitor_hash": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"partner_id": string,"trek_id"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"id"?: never,"partner_id": string,"trek_id"?: string | null,"user_id"?: string | null,"visitor_hash"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"partner_id"?: string,"trek_id"?: string | null,"user_id"?: string | null
+                    "created_at"?: string,"id"?: never,"partner_id"?: string,"trek_id"?: string | null,"user_id"?: string | null,"visitor_hash"?: string | null
                   }
                   Relationships: [
                     {
@@ -703,6 +703,14 @@ isOneToOne: false
                            },
 "create_trek_draft":
 { Args: { "p_days": Json,"p_trek": Json }; Returns: Json
+                           },
+"gear_partners_for_trek":
+{ Args: { "p_radius_km"?: number,"p_trek_id": string }; Returns: {
+              "city": string,"distance_km": number,"id": string,"name": string,"type": Database["public"]['Enums']["gear_partner_type"]
+            }[]
+                           },
+"record_gear_click":
+{ Args: { "p_partner_id": string,"p_trek_id"?: string,"p_visitor_hash": string }; Returns: boolean
                            },
 "register_operator":
 { Args: { "p_contact_email": string,"p_description": string,"p_licence_info": string,"p_name": string,"p_region_ids": (string)[],"p_website": string }; Returns: Json

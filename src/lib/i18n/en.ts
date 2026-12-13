@@ -159,7 +159,6 @@ export const en = {
       technical: 'Technical',
       health: 'Health',
     },
-    rentalsLater: 'Rental partners near the start point arrive in milestone 8.',
     compareTitle: 'Compare with similar treks',
     compareLink: '{a} vs {b}',
     notProvided: 'Not provided yet.',
@@ -1038,6 +1037,22 @@ export const en = {
     safety:
       'Suggestions are a starting point, not medical advice. Altitude sickness can affect anyone above about 2,500 m. Talk to your doctor if you have a heart or lung condition.',
     cta: 'Find your next trek',
+  },
+  gear: {
+    partnersTitle: 'Rent or buy gear',
+    noRentals: 'No rental partners near the start yet. Ask your operator: many rent jackets, poles and microspikes.',
+    type: {
+      rental: 'Rental shop',
+      retail: 'Shop',
+    },
+    online: 'Online, ships across India',
+    distance: 'In {city}, about {km} km from {start} as the crow flies',
+    theStart: 'the start',
+    atStart: 'In {city}, at the trek start',
+    visit: 'Visit',
+    visitLabel: '(opens {name} in a new tab)',
+    disclosure:
+      'Affiliate links: Trekkerz may earn a commission if you rent or buy. It never affects which treks or operators we recommend.',
   },
   admin: {
     title: 'Moderation',

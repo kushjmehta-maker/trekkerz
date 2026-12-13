@@ -1,7 +1,8 @@
-import { Download, ExternalLink } from 'lucide-react';
+import { Download, ExternalLink, Store } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatAltitude, formatKm } from '@/lib/format';
 import { t, type MessageKey } from '@/lib/i18n';
+import type { GearPartner } from '@/lib/data/gear';
 import type { TrekDetail } from '@/lib/treks/types';
 import { ElevationProfileChart } from './elevation-profile';
 import { TrekMap } from './trek-map';
@@ -156,8 +157,8 @@ export function GettingThere({ trek }: { trek: TrekDetail }) {
 
 const CATEGORY_ORDER = ['footwear', 'clothing', 'accessories', 'packs', 'technical', 'health'];
 
-export function GearList({ trek }: { trek: TrekDetail }) {
-  if (trek.gear.length === 0) return null;
+export function GearList({ trek, partners }: { trek: TrekDetail; partners: GearPartner[] }) {
+  if (trek.gear.length === 0 && partners.length === 0) return null;
   const categories = [...new Set(trek.gear.map((g) => g.category))].sort(
     (a, b) => (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99),
   );
@@ -188,7 +189,56 @@ export function GearList({ trek }: { trek: TrekDetail }) {
           </div>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">{t('trekPage.rentalsLater')}</p>
+      <GearPartners trekId={trek.id} partners={partners} startName={trek.startPointName} />
     </Section>
+  );
+}
+
+/** Rental shops near the start and online shops. Links go through /api/out, which records the click. */
+function GearPartners({ trekId, partners, startName }: { trekId: string; partners: GearPartner[]; startName: string | null }) {
+  const rentals = partners.filter((p) => p.distanceKm !== null);
+  const online = partners.filter((p) => p.distanceKm === null);
+  return (
+    <div className="space-y-3 rounded-xl border bg-card p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Store className="size-4" aria-hidden="true" />
+        {t('gear.partnersTitle')}
+      </h3>
+      {rentals.length === 0 ? <p className="text-sm text-muted-foreground">{t('gear.noRentals')}</p> : null}
+      {partners.length ? (
+        <ul className="divide-y">
+          {[...rentals, ...online].map((partner) => (
+            <li key={partner.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-medium">{partner.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(`gear.type.${partner.type}`)} ·{' '}
+                  {partner.distanceKm === null
+                    ? t('gear.online')
+                    : partner.distanceKm < 1
+                      ? t('gear.atStart', { city: partner.city })
+                      : t('gear.distance', {
+                        city: partner.city,
+                        km: formatKm(partner.distanceKm),
+                        start: startName ?? t('gear.theStart'),
+                      })}
+                </p>
+              </div>
+              <a
+                href={`/api/out/${partner.id}?trek=${trekId}`}
+                target="_blank"
+                rel="sponsored nofollow noopener"
+                className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              >
+                {t('gear.visit')}
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                <span className="sr-only">{t('gear.visitLabel', { name: partner.name })}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="text-xs text-muted-foreground">{t('gear.disclosure')}</p>
+    </div>
   );
 }

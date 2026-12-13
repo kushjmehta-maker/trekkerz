@@ -4,6 +4,7 @@ export const tags = {
   batches: 'batches',
   regions: 'regions',
   operators: 'operators',
+  gearPartners: 'gear-partners',
   operator: (slug: string) => `operator:${slug}`,
   trek: (slug: string) => `trek:${slug}`,
   community: (trekId: string) => `trek-community:${trekId}`,

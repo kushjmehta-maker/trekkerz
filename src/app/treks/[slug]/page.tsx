@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrekPageSkeleton } from '@/components/treks/page-skeletons';
 import { getTrekCommunity } from '@/lib/data/community';
+import { getGearPartnersForTrek } from '@/lib/data/gear';
 import { getTrekOperatorOffers, type TrekOperatorOffer } from '@/lib/data/operators';
 import { OperatorStatusBadges, RatingLine } from '@/components/operators/operator-parts';
 import { formatMoney } from '@/lib/money';
@@ -69,10 +70,11 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
   const trek = await getTrekDetail(slug);
   if (!trek) notFound();
 
-  const [allTreks, community, offers] = await Promise.all([
+  const [allTreks, community, offers, partners] = await Promise.all([
     getTrekSummaries(),
     getTrekCommunity(trek.id),
     getTrekOperatorOffers(trek.id),
+    getGearPartnersForTrek(trek.id),
   ]);
   const related = relatedTreks(trek, allTreks, 3);
 
@@ -129,7 +131,7 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
       <ProfileSection trek={trek} />
       <Itinerary trek={trek} />
       <GettingThere trek={trek} />
-      <GearList trek={trek} />
+      <GearList trek={trek} partners={partners} />
       <ConditionReports trekId={trek.id} slug={trek.slug} reports={community.conditions} />
       <Questions trekId={trek.id} slug={trek.slug} questions={community.questions} />
       {related.length > 0 ? <CompareLinks trek={trek} related={related} /> : null}
