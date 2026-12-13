@@ -16,7 +16,7 @@ export function GetForm({ action, children, ...props }: Omit<React.ComponentProp
         event.preventDefault();
         const params = new URLSearchParams();
         for (const [key, value] of new FormData(event.currentTarget)) {
-          if (typeof value === 'string' && value.trim() !== '') params.set(key, value.trim());
+          if (typeof value === 'string' && value.trim() !== '') params.append(key, value.trim());
         }
         const query = params.toString();
         router.push(query ? `${action}?${query}` : action);

@@ -147,6 +147,14 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Emails:** Resend REST API when `RESEND_API_KEY` and `EMAIL_FROM` are set, otherwise printed to the server log. Confirmation to the trekker (amounts, balance, cancellation policy, safety note) and a new-booking notice to the operator's contact email. Email failures never fail a booking.
 - **Forms with controlled fields** (booking, logbook, review, batch) submit through `submitWithoutReset`, because React's automatic form reset after an action left controlled selects showing a stale value.
 
+## Decisions made during milestone 7
+
+- **Scorer:** one pure module, `src/lib/next-trek/score.ts` (no I/O, clock or randomness), exported as `ruleBasedRanker` behind the `NextTrekRanker` type so another ranker (for example an AI model) can replace it without touching the page.
+- **Hard safety limits, never relaxed:** difficulty at most one level above the hardest trek done (from the logbook or the quiz, whichever is higher; a first-timer counts as ready for "easy"), with no step up when fitness is 1 or 2. Highest point at most 1,000 m above the highest point reached, and at most 4,000 m for anyone who has not been above 3,000 m. If fewer than 3 treks fit, fewer are shown, with an explanation.
+- **Soft fit:** season (best month, or a shoulder month with a caution), budget (cheapest upcoming departure), days, preferences and not repeating a logged trek. Results are ordered by fewest mismatches, then score, then name; any mismatch is stated on the card.
+- **Preferences** (lakes, meadows, snow, passes, summits, forests, villages, wildflowers) are inferred from trek names and summaries by keyword (`src/lib/next-trek/tags.ts`). Replace with curated tags when the catalogue grows.
+- **Page:** a GET form, so answers live in the URL: results are shareable and work without JavaScript. Signed-in users start from their logbook (rejected logs ignored) and their profile fitness. Reasons are structured codes rendered by `reasonText`, so they translate with the rest of the strings.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -157,7 +165,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 4. ✅ **Logbook:** add past treks with evidence, stats, contribution badges, public profile, trek CV PDF (`pdf-lib`).
 5. ✅ **Operators and Compare:** onboarding, safety disclosure, batches, per-trek compare table (ranking ignores payment).
 6. ✅ **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
-7. **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
+7. ✅ **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
 8. **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
 9. **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
 10. **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1, 2 and 4, README, Vercel deploy.

@@ -11,9 +11,9 @@ import { t, type MessageKey } from '@/lib/i18n';
 
 const pillars = [
   { key: 'atlas', icon: Map, milestone: 2, href: '/treks' },
-  { key: 'compare', icon: Scale, milestone: 5, href: null },
-  { key: 'logbook', icon: NotebookPen, milestone: 4, href: null },
-  { key: 'nextTrek', icon: Compass, milestone: 7, href: null },
+  { key: 'compare', icon: Scale, milestone: 5, href: '/operators' },
+  { key: 'logbook', icon: NotebookPen, milestone: 4, href: '/account/logbook' },
+  { key: 'nextTrek', icon: Compass, milestone: 7, href: '/next-trek' },
 ] as const;
 
 const HOME_TREK_COUNT = 6;
@@ -30,7 +30,7 @@ export default function HomePage() {
               <Link href="/treks">{t('home.ctaBrowse')}</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/login">{t('home.ctaSignIn')}</Link>
+              <Link href="/next-trek">{t('nextTrek.cta')}</Link>
             </Button>
           </div>
         </div>

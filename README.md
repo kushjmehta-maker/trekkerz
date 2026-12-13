@@ -135,6 +135,7 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/account/bookings`, `/account/bookings/[id]` | Your bookings; pay within the 15-minute seat hold, cancel unpaid bookings |
 | `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
 | `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
+| `/next-trek` | Next Trek finder: six questions (plus your logbook when signed in) give 3 suggestions with reasons, within safe difficulty and altitude limits |
 
 ## How it fits together
 

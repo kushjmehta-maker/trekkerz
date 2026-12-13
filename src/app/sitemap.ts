@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${base}/treks`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}/next-trek`, changeFrequency: 'monthly', priority: 0.7 },
     ...regions.map((region) => ({ url: `${base}/regions/${region.slug}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
     ...indexable.map((trek) => ({
       url: `${base}/treks/${trek.slug}`,
