@@ -124,7 +124,7 @@ export function ReviewList({ reviews }: { reviews: OperatorReview[] }) {
       {reviews.map((review) => (
         <li key={review.id} className="space-y-2 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 font-medium" aria-label={t('reviewForm.stars', { n: review.ratingOverall })}>
+            <span role="img" className="inline-flex items-center gap-1 font-medium" aria-label={t('reviewForm.stars', { n: review.ratingOverall })}>
               {Array.from({ length: 5 }, (_, i) => (
                 <Star
                   key={i}

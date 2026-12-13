@@ -6,12 +6,13 @@ data, verified trekker logbooks and reviews. The launch region is the Indian Him
 - Product brief: [mvp-master-prompt.md](./mvp-master-prompt.md) and [Trekkerz-business-plan.md](./Trekkerz-business-plan.md)
 - Architecture, data model and milestones: [PLAN.md](./PLAN.md)
 
-**Status:** milestones 1 (foundation) and 2 (Trek Atlas) are done. All trek, operator and contact data is **sample data**; verify it before publishing.
+**Status:** all ten MVP milestones are built and tested (see [PLAN.md](./PLAN.md)). All trek, operator and contact data is **sample data**; verify it before publishing. To launch, follow [Deployment](#deployment) and the [Production checklist](#production-checklist).
 
 ## Stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) ·
-Supabase (Postgres + PostGIS, Auth, Storage, RLS) · MapLibre GL + OpenFreeMap · Recharts · Zod · Vitest
+Supabase (Postgres + PostGIS, Auth, Storage, RLS, pg_cron) · MapLibre GL + OpenFreeMap · Recharts · Zod · pdf-lib ·
+Razorpay (REST) · Resend (REST) · Vitest · Playwright + axe
 
 ## Local setup
 
@@ -99,8 +100,10 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run dev` | Dev server |
 | `npm run check` | Type check, lint and unit tests |
 | `npm run test:db` | RLS integration tests against your Supabase project (run `db:seed` first) |
+| `npm run test:e2e` | Playwright end-to-end and accessibility tests (see [Testing](#testing)) |
 | `npm run build` | Production build |
 | `npm run db:migrate` | Apply new files in `supabase/migrations` |
+| `npm run db:catalog` | Load the reference content (regions, sample trek pages, gear catalogue) into an **empty** database. For production; refuses to run once regions or treks exist. |
 | `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
@@ -141,6 +144,9 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
 | `/api/out/[partnerId]` | Affiliate redirect to a gear partner; records the click (bots and repeat clicks are not counted) |
 | `/next-trek` | Next Trek finder: six questions (plus your logbook when signed in) give 3 suggestions with reasons, within safe difficulty and altitude limits |
+| `/offline` | Treks saved for offline use; also shown when a page cannot load without a connection |
+| `/terms`, `/privacy`, `/refunds`, `/contact` | Legal pages and contact details (drafts: see the [Production checklist](#production-checklist)) |
+| `/api/health` | Health check for uptime monitors: `200 {"status":"ok"}` when the database answers, `503` when it does not |
 
 ## How it fits together
 
@@ -229,8 +235,220 @@ URL (for example a tunnel) and `RAZORPAY_WEBHOOK_SECRET`.
 3. A trail expert or moderator reviews the diff at `/admin/revisions` and approves or rejects it
    with a note. Approval updates the public trek page immediately (cache tags are invalidated).
 
+### Saving treks for offline use
+
+Phone signal is patchy on most treks, so every trek page has **Save for offline**. It stores the
+page (itinerary, safety block, emergency numbers, gear list), its GPX file and the scripts and styles
+the page needs in the browser's Cache Storage. `/offline` lists saved treks and lets you remove them.
+
+- `public/sw.js` is a small hand-written service worker. Page navigations go to the network first;
+  if there is no answer within 4 seconds they fall back to the saved copy, or to `/offline` for
+  pages that were never saved. Build assets are served from the cache first.
+- Saved treks survive deploys: they live in their own cache (`trekkerz-saved`), and the old build's
+  assets they need are saved with them.
+- Map tiles are not saved (they are large and licensed separately); the GPX file is.
+- The worker registers only in production builds (or with `NEXT_PUBLIC_ENABLE_SW=true`), so it never
+  interferes with hot reloading.
+
+### Security
+
+- **Access control lives in the database.** Row-level security on every table, guard triggers on
+  sensitive columns (tiers, verification, operator flags, booking states), `security definer`
+  functions for multi-step changes, and per-user daily rate limits. The UI only hides what a user
+  cannot do anyway. `npm run test:db` checks these rules as each role.
+- **Secrets stay on the server.** `SUPABASE_SECRET_KEY` is used only in `src/lib/supabase/admin.ts`
+  (`server-only`), to confirm payments after Razorpay's signature has been checked.
+  `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RESEND_API_KEY` are server-only too.
+- **Headers** (`next.config.ts`): a Content Security Policy that allows scripts only from this site
+  and Razorpay Checkout, and connections only to Supabase, the map tile host and Razorpay;
+  `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a
+  permissions policy. With an `https://` `NEXT_PUBLIC_SITE_URL`, production also sends HSTS
+  (two years, including subdomains) and `upgrade-insecure-requests`. The CSP has no nonces, because
+  nonces would make every page dynamic; inline scripts are therefore allowed.
+- Supabase's security advisor reports no issues (`npm run db:advisors`).
+
+## Testing
+
+| Command | What it covers | Needs |
+| --- | --- | --- |
+| `npm run check` | Type check, lint, and 145 unit tests (pricing, ranking, Next Trek scoring, GPX, offline, filters, validation…) | nothing |
+| `npm run test:db` | 37 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded database |
+| `npm run test:e2e` | Playwright on a Pixel 7 viewport: the five definition-of-done flows, and an axe accessibility scan (WCAG 2.1 AA; fails on serious or critical issues) of public, member, operator and admin pages | a seeded database and `DEV_LOGIN_ENABLED=true` |
+
+The end-to-end tests start `npm run dev` (or reuse one already running on port 3000), sign in with
+the development test users, and undo their changes when they finish, so they can be re-run. The
+first time, install the browser with `npx playwright install chromium`.
+
+| Spec | Flow |
+| --- | --- |
+| `flow-1-find-and-book` | Filter treks by month and difficulty, read the page, compare operators, book and pay in test mode |
+| `flow-2-logbook-verification` | Log a trek, upload a certificate, a moderator verifies it, the user becomes a Verified Trekker |
+| `flow-3-edit-with-gpx` | A Verified Trekker suggests an edit with a GPX track; a moderator approves it and it is live |
+| `flow-4-operator` | An operator updates the safety disclosure, adds a batch and marks a booking completed |
+| `flow-5-next-trek` | The Next Trek finder returns three suggestions with reasons, within the safety limits |
+| `accessibility` | axe scan of 11 public pages and 12 signed-in pages |
+| `offline` | Save a trek, go offline, reopen it and its GPX; unsaved pages fall back to `/offline` |
+
+The offline test needs a production build, because the service worker only registers there:
+
+```bash
+npm run build && npx next start -p 3100
+E2E_BASE_URL=http://localhost:3100 E2E_PROD_BASE_URL=http://localhost:3100 npx playwright test offline accessibility
+```
+
+(Signed-in accessibility tests skip themselves against a production build, which has no dev login.)
+
+**Lighthouse** (mobile, simulated slow 4G, local production build):
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- |
+| `/` | 94 | 100 | 100 | 100 |
+| `/treks` | 92 | 100 | 100 | 100 |
+| `/treks/kedarkantha` | 90 | 100 | 100 | 66* |
+
+\*Sample treks are deliberately `noindex` until verified; a verified trek page scores 100.
+
 ## Deployment
 
-The target is Vercel + Supabase, covered in milestone 10. Set the same environment variables in
-Vercel, except `SUPABASE_DB_URL`, `DEV_LOGIN_ENABLED` and `SEED_USER_PASSWORD`, which are only used
-locally.
+Production runs on **Vercel** (the Next.js app) and a **separate Supabase project** (keep the current
+one for development and previews). Allow about half a day, most of it waiting on Razorpay's account
+activation.
+
+### 1. Supabase (production project)
+
+1. Create a new project. Pick the **Mumbai** region, close to Indian users, and the **Pro** plan:
+   free projects pause after a week without traffic and have no daily backups.
+2. Apply the schema and load the reference content (regions and their emergency numbers, the 12
+   sample trek pages, the gear catalogue). Use the production direct connection string; a value
+   set in the shell overrides `.env.local`:
+
+   ```bash
+   export SUPABASE_DB_URL='postgresql://postgres:<url-encoded-password>@db.<prod-ref>.supabase.co:5432/postgres'
+   npm run db:migrate      # all migrations, including the pg_cron job that releases seat holds
+   npm run db:catalog      # reference content only: no users, operators, departures or test settings
+   npm run db:advisors     # expect "No issues found"
+   unset SUPABASE_DB_URL
+   ```
+
+   **Never run `npm run db:seed` against production.** It creates test users with a known password,
+   fictional operators that could take bookings, and turns on test payments.
+3. **Authentication > URL Configuration:** Site URL `https://<your-domain>`; Redirect URLs
+   `https://<your-domain>/**`.
+4. **Authentication > Email Templates:** update **Magic Link** and **Confirm signup** as in
+   [Email sign-in](#email-sign-in-one-time-code).
+5. **Authentication > Emails > SMTP Settings:** use Resend's SMTP (host `smtp.resend.com`, port 465, user
+   `resend`, password = a Resend API key, sender on your verified domain). The built-in sender only
+   reaches your own team.
+6. Optional: Google sign-in, as described [above](#google-sign-in-optional), with the production
+   Supabase callback URL.
+7. **Project Settings > API Keys:** copy the publishable key, and create a **secret key** for the
+   server.
+
+### 2. Resend (email)
+
+Add your domain at resend.com and create the DNS records it shows (SPF and DKIM). Create an API
+key. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
+`Trekkerz <bookings@your-domain>`); Supabase Auth uses the same domain through SMTP (step 1.5).
+
+### 3. Razorpay
+
+1. Sign up with the business entity that will take payments and complete KYC. Razorpay checks the
+   live website before activating payments: it must show Terms, Privacy, Cancellation and refund,
+   and Contact pages with your business details (fill in `src/lib/legal/company.ts` first).
+2. Start in **test mode**. Settings > API Keys: generate test keys. Settings > Webhooks: add
+   `https://<your-domain>/api/payments/razorpay/webhook` with the events `payment.captured` and
+   `order.paid`, and a secret you choose.
+3. Make a test booking with a [test card](https://razorpay.com/docs/payments/payments/test-card-details/),
+   then close the tab before the success screen on a second booking: the webhook should still
+   confirm it.
+4. When activated, generate **live** keys and add a **live-mode** webhook (test and live webhooks are
+   separate), then swap the three Razorpay variables in Vercel and redeploy.
+
+### 4. Vercel
+
+1. Push this repository to GitHub (or GitLab/Bitbucket) and import it in Vercel. The defaults work:
+   framework Next.js, `npm run build` (its `prebuild` step copies the MapLibre worker), Node 24 from
+   `package.json`.
+2. Set the **Function region** (Project Settings > Functions) to the region nearest your Supabase
+   project, `bom1` (Mumbai) for a Mumbai project.
+3. Add the environment variables for **Production**:
+
+   | Variable | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` (must be `https` for HSTS) |
+   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | production project |
+   | `SUPABASE_SECRET_KEY` | production secret key (mark as Sensitive) |
+   | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | test keys first, then live |
+   | `RESEND_API_KEY`, `EMAIL_FROM` | from step 2 |
+   | `CLICK_HASH_SALT` | a long random string (`openssl rand -hex 32`) |
+   | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` only if Google sign-in is set up |
+
+   Do **not** set `DEV_LOGIN_ENABLED`, `SEED_USER_PASSWORD`, `SUPABASE_DB_URL` or
+   `NEXT_PUBLIC_ENABLE_SW` in Vercel. `NEXT_PUBLIC_*` values are baked in at build time, and the
+   security headers read the Supabase URL and site URL at build time too, so **redeploy after
+   changing any of them**. For Preview deployments, use the development Supabase project and
+   Razorpay test keys.
+4. Add your domain (Project Settings > Domains). Vercel issues the certificate. Use the Pro plan:
+   Hobby is for non-commercial use only.
+
+### 5. After the first deploy
+
+1. `https://<your-domain>/api/health` returns `{"status":"ok","database":"ok",…}`. Point an uptime
+   monitor at it.
+2. Sign in with your email (a code should arrive from your domain). Then make yourself an admin in
+   the Supabase SQL editor:
+
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where email = 'you@your-domain';
+   ```
+
+   From then on, grant moderator roles and Trail Expert tiers at `/admin/users`.
+3. Operators register at `/operator/register`; approve and verify them at `/admin/operators` after
+   checking their licence. Only verified operators can take bookings.
+4. Gear partners have no admin screen yet; add them in the SQL editor:
+
+   ```sql
+   insert into public.gear_partners (name, city, type, url, affiliate_code, region_id, location)
+   values ('Shop name', 'Manali', 'rental', 'https://shop.example', 'your-affiliate-code',
+           (select id from public.regions where slug = 'himachal-pradesh'),
+           extensions.st_geogfromtext('SRID=4326;POINT(77.1887 32.2432)'));  -- longitude, latitude
+   ```
+5. Book a real departure end to end with Razorpay in test mode, and check both emails arrive.
+6. Run Lighthouse against the live site, and submit `https://<your-domain>/sitemap.xml` in Google
+   Search Console.
+
+## Production checklist
+
+**Accounts and keys**
+
+- [ ] Supabase production project (Pro plan, Mumbai), migrated with `db:migrate` and loaded with `db:catalog`; advisors clean; `select * from cron.job` shows `release-expired-holds`.
+- [ ] Supabase Auth: site URL, redirect URLs, email templates, custom SMTP; Google provider if used.
+- [ ] Resend: domain verified, API key created.
+- [ ] Razorpay: business account, KYC and website check done, test-mode webhook verified, then live keys and live webhook.
+- [ ] Vercel: Pro plan, environment variables as above, Function region, custom domain on HTTPS.
+- [ ] `DEV_LOGIN_ENABLED` and `SEED_USER_PASSWORD` are not set in Vercel, and `db:seed` was never run on production.
+- [ ] First admin created; moderators invited.
+
+**Content and data**
+
+- [ ] Every sample trek checked against reliable sources (route, altitudes, permits, access, medical help, network, safety notes, **emergency numbers per region**), then published as verified with `update public.treks set is_sample = false where slug = '…';` Pages refresh within the hour (or redeploy). Until then they show a "Sample data" banner and are hidden from search engines.
+- [ ] Real operators registered, licences checked, verified and listed; their safety disclosures filled in.
+- [ ] Real gear partners added with their affiliate codes.
+- [ ] Sample GPX tracks are not loaded in production; add real, verified tracks through **Suggest an edit**.
+
+**Legal and business** (take advice; these are not engineering decisions)
+
+- [ ] Fill in `src/lib/legal/company.ts` (registered name, address, support, privacy and grievance contacts, jurisdiction). The legal pages show a "Draft" notice until every placeholder is replaced.
+- [ ] Have a lawyer review the Terms, Privacy and Cancellation and refund pages (`src/lib/legal/content.ts`), including DPDP Act 2023 compliance and the 18+ age limit.
+- [ ] Agree written contracts with operators: commission (default 10%), cancellation terms, how and when you pay them their share. Payments land in your Razorpay account and payouts are manual today; consider Razorpay Route for automatic split settlements.
+- [ ] Ask a chartered accountant about GST on commission, GST TCS and income-tax TDS (section 194-O) obligations for e-commerce operators, and invoicing.
+- [ ] Decide who handles refunds: paid bookings flagged for a refund appear at `/admin/operators`; refunds are issued from the Razorpay dashboard.
+
+**Operations**
+
+- [ ] Uptime monitor on `/api/health`; Vercel and Supabase usage alerts on.
+- [ ] Backups: Supabase Pro daily backups (consider point-in-time recovery once bookings are flowing).
+- [ ] Error monitoring: Vercel runtime logs to start with; add Sentry or similar when traffic grows.
+- [ ] A periodic clean-up of abandoned evidence and GPX uploads (files chosen but never submitted). They are private and harmless, but they use storage.
+- [ ] Re-run Lighthouse and `npm run test:e2e` before each significant release.

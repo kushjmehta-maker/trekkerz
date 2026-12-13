@@ -6,6 +6,7 @@ import { SkipLink } from '@/components/layout/skip-link';
 import { siteUrl } from '@/lib/env';
 import { t } from '@/lib/i18n';
 import './globals.css';
+import { ServiceWorkerRegister } from '@/components/offline/service-worker-register';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           {children}
         </main>
         <SiteFooter />
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

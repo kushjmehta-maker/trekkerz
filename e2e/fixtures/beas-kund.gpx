@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Trekkerz E2E" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Beas Kund (E2E test track)</name><trkseg>
+    <trkpt lat="32.31670" lon="77.15610"><ele>2480</ele></trkpt>
+    <trkpt lat="32.31942" lon="77.15375"><ele>2525</ele></trkpt>
+    <trkpt lat="32.32213" lon="77.15140"><ele>2570</ele></trkpt>
+    <trkpt lat="32.32485" lon="77.14905"><ele>2615</ele></trkpt>
+    <trkpt lat="32.32757" lon="77.14670"><ele>2660</ele></trkpt>
+    <trkpt lat="32.33028" lon="77.14435"><ele>2705</ele></trkpt>
+    <trkpt lat="32.33300" lon="77.14200"><ele>2750</ele></trkpt>
+    <trkpt lat="32.33600" lon="77.13967"><ele>2800</ele></trkpt>
+    <trkpt lat="32.33900" lon="77.13733"><ele>2850</ele></trkpt>
+    <trkpt lat="32.34200" lon="77.13500"><ele>2900</ele></trkpt>
+    <trkpt lat="32.34500" lon="77.13267"><ele>2950</ele></trkpt>
+    <trkpt lat="32.34800" lon="77.13033"><ele>3000</ele></trkpt>
+    <trkpt lat="32.35100" lon="77.12800"><ele>3050</ele></trkpt>
+    <trkpt lat="32.35217" lon="77.12333"><ele>3092</ele></trkpt>
+    <trkpt lat="32.35333" lon="77.11867"><ele>3133</ele></trkpt>
+    <trkpt lat="32.35450" lon="77.11400"><ele>3175</ele></trkpt>
+    <trkpt lat="32.35567" lon="77.10933"><ele>3217</ele></trkpt>
+    <trkpt lat="32.35683" lon="77.10467"><ele>3258</ele></trkpt>
+    <trkpt lat="32.35800" lon="77.10000"><ele>3300</ele></trkpt>
+    <trkpt lat="32.35917" lon="77.09633"><ele>3367</ele></trkpt>
+    <trkpt lat="32.36033" lon="77.09267"><ele>3433</ele></trkpt>
+    <trkpt lat="32.36150" lon="77.08900"><ele>3500</ele></trkpt>
+    <trkpt lat="32.36267" lon="77.08533"><ele>3567</ele></trkpt>
+    <trkpt lat="32.36383" lon="77.08167"><ele>3633</ele></trkpt>
+    <trkpt lat="32.36500" lon="77.07800"><ele>3700</ele></trkpt>
+  </trkseg></trk>
+</gpx>

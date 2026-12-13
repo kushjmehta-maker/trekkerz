@@ -39,12 +39,15 @@ export function UserMenuDropdown({ displayName, handle, avatarUrl, tier, showOpe
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-2" aria-label={t('nav.userMenu', { name: displayName })}>
-          <Avatar className="size-7">
+        <Button variant="ghost" className="h-9 gap-2 px-2">
+          <Avatar className="size-7" aria-hidden="true">
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback className="bg-secondary text-xs">{initials(displayName)}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-40 truncate text-sm sm:inline">{displayName}</span>
+          <span className="sr-only">{t('nav.userMenu', { name: displayName })}</span>
+          <span className="hidden max-w-40 truncate text-sm sm:inline" aria-hidden="true">
+            {displayName}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

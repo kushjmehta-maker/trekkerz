@@ -43,6 +43,8 @@ next-env.d.ts
 
 # supabase: generated seed (contains test-user credentials)
 /supabase/seed.sql
+# supabase: generated catalogue load (npm run db:catalog)
+/supabase/catalog.sql
 
 # playwright
 /test-results/

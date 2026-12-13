@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { startBooking, type BookingFormState } from '@/app/book/actions';
 import { FieldError } from '@/components/common/field-error';
@@ -189,6 +190,16 @@ export function BookingForm({
           <span>{t('booking.terms')}</span>
         </label>
         <FieldError id="acceptTerms-error" message={errors.acceptTerms} />
+        <p className="text-sm text-muted-foreground">
+          {t('booking.policies')}{' '}
+          <Link href="/refunds" target="_blank" className="text-primary underline-offset-4 hover:underline">
+            {t('legal.refunds')}
+          </Link>
+          {' · '}
+          <Link href="/terms" target="_blank" className="text-primary underline-offset-4 hover:underline">
+            {t('legal.terms')}
+          </Link>
+        </p>
       </div>
 
       <div className="space-y-2">

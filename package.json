@@ -17,10 +17,12 @@
     "test:db": "vitest run --config vitest.integration.config.mts",
     "check": "npm run typecheck && npm run lint && npm test",
     "db:migrate": "node --env-file=.env.local scripts/db.mts migrate",
+    "db:catalog": "node --env-file=.env.local scripts/db.mts catalog",
     "db:seed": "node --env-file=.env.local scripts/db.mts seed",
     "db:types": "node --env-file=.env.local scripts/db.mts types",
     "db:advisors": "node --env-file=.env.local scripts/db.mts advisors",
-    "db:query": "node --env-file=.env.local scripts/db.mts query"
+    "db:query": "node --env-file=.env.local scripts/db.mts query",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -42,6 +44,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",

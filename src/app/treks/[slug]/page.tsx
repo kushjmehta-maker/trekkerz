@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { ReportButton } from '@/components/common/report-button';
+import { SaveOfflineButton } from '@/components/offline/save-offline-button';
 import { SampleBanner } from '@/components/common/sample-banner';
 import { JsonLd } from '@/components/seo/json-ld';
 import { ConditionReports, Questions } from '@/components/treks/community';
@@ -110,6 +111,7 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
             <ReportButton entityType="trek" entityId={trek.id} />
           </div>
         </div>
+        <SaveOfflineButton slug={trek.slug} name={trek.name} gpxUrl={trek.gpxDownloadUrl} />
         <p className="text-lg text-muted-foreground">{trek.summary}</p>
       </header>
 

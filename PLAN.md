@@ -23,14 +23,15 @@ trekkerz/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (site)/          public: /, /treks, /treks/[slug], /compare/[pair], /regions/[slug],
-│  │  │                   /operators/[slug], /u/[handle], /next-trek
+│  │  │                   /operators/[slug], /u/[handle], /next-trek, /offline,
+│  │  │                   /terms, /privacy, /refunds, /contact
 │  │  ├─ (auth)/          /login, /auth/callback, /auth/confirm
 │  │  ├─ account/         profile, logbook, saved, bookings
 │  │  ├─ contribute/      new trek + edit proposals (revisions)
 │  │  ├─ book/[batchId]/  booking + payment
 │  │  ├─ operator/        operator_admin dashboard
 │  │  ├─ admin/           moderator/admin queues + metrics
-│  │  ├─ api/             razorpay webhook, gear outbound-click redirect
+│  │  ├─ api/             razorpay webhook, gear outbound-click redirect, health check
 │  │  └─ sitemap.ts  robots.ts
 │  ├─ components/ui/      shadcn primitives
 │  ├─ components/<area>/  layout, trek, map, operator, booking, ...
@@ -41,14 +42,18 @@ trekkerz/
 │  │  ├─ payments/        PaymentProvider + razorpay (+ stripe stub)
 │  │  ├─ email/           EmailSender + resend/console
 │  │  ├─ next-trek/       pure scorer (M7)
+│  │  ├─ offline/         save-for-offline helpers (M10)
+│  │  ├─ legal/           company details + legal page copy (M10)
 │  │  ├─ i18n/            en.ts + t()
 │  │  └─ money.ts
 │  └─ proxy.ts
 ├─ supabase/
 │  ├─ migrations/         SQL: extensions, schema, RLS, functions, triggers, storage buckets
-│  └─ seed/               seed.ts + data/*.ts + gpx/*.gpx
+│  └─ seed/               build-seed.mts (dev) + build-catalog.mts (production reference content),
+│                         shared catalog.mts, data/*.mts
 ├─ public/                manifest, icons, sw.js (M10)
-└─ tests/  unit/ (Vitest)  e2e/ (Playwright)
+├─ tests/                unit/ (Vitest), integration/ (RLS against Supabase)
+└─ e2e/                  Playwright specs, helpers and fixtures
 ```
 
 ## Data model
@@ -169,6 +174,18 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Users admin (admins only):** search by handle or name, set tiers (Trail Expert is only ever granted here), grant and remove staff roles. A trigger stops admins removing their own admin role.
 - **Metrics:** `public.admin_metrics(days)` (staff only): sign-ups, paid and completed bookings, GMV and commission per currency (test-mode bookings excluded and counted separately), verified reviews and logs, operators listed and verified, gear clicks, and queue sizes.
 
+## Decisions made during milestone 10
+
+- **Offline:** a hand-written service worker (`public/sw.js`) instead of a plugin such as Serwist, because only one thing needs caching: the pages a trekker explicitly saves. Saving fetches the page and its GPX file, then stores them together with the build assets they reference, in a cache that deploys never clear. Navigations go to the network first, with a 4-second fallback to the saved copy or `/offline`. Next's `experimental.useOffline` additionally retries navigations and server actions when the connection drops. The worker registers in production builds only.
+- **Security headers** are static (`next.config.ts`). The CSP has no nonces, because nonces force dynamic rendering and would undo the static trek pages; it allows inline scripts but restricts script, connect, frame and form targets to this site, Supabase, the map host and Razorpay. HSTS and `upgrade-insecure-requests` are sent only when `NEXT_PUBLIC_SITE_URL` is `https`, so `next start` on `http://localhost` keeps working.
+- **Tests:** Playwright covers all five definition-of-done flows (the brief asked for 1, 2 and 4), plus an axe scan (WCAG 2.1 AA; fails on serious or critical) of public and signed-in pages, and an offline test against a production build. Specs use role-based locators: React briefly keeps a hidden copy of streamed content in the DOM, which CSS selectors can catch. Tests sign in through the development login and clean up through the same RLS rules users hit.
+- **Accessibility fixes found by axe:** star ratings needed `role="img"` for their label, and the account menu's accessible name now contains its visible text.
+- **Migrations replayed from scratch** (`supabase db reset` on the development project) to prove the edited migration files build the same schema: generated types were identical and the RLS suite passed. One new migration pins `search_path` on two constant functions, which clears the Supabase security advisor.
+- **Production data:** `npm run db:catalog` loads only reference content (regions with emergency numbers, sample trek pages, the gear catalogue) into an empty database and refuses to run again, so it can never overwrite moderated edits. The development seed reuses the same builders (`supabase/seed/catalog.mts`) and adds test users, fictional operators, departures, partners and test payments.
+- **Legal pages** (`/terms`, `/privacy`, `/refunds`, `/contact`) describe how the product actually handles data, payments and refunds. Company details are placeholders in `src/lib/legal/company.ts`, and the pages show a draft notice until they are filled in. They need a lawyer's review before launch; Razorpay requires them for activation.
+- **Health check:** `/api/health` reads one row with the anonymous client (5-second timeout) and returns 200 or 503, never cached, for uptime monitors.
+- **Lighthouse** (mobile, local production build): performance 90 to 94, accessibility 100, best practices 100. SEO is 100 except on sample trek pages, which are `noindex` on purpose.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -182,9 +199,10 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 7. ✅ **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
 8. ✅ **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
 9. ✅ **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
-10. **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1, 2 and 4, README, Vercel deploy.
+10. ✅ **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1 to 5, security headers, health check, legal pages, production catalogue load, README deployment guide and production checklist. (The Vercel deploy itself needs your accounts: see README.)
 
 ## Dependencies (beyond the listed stack, for approval)
 
 - M1: `@supabase/supabase-js`, `@supabase/ssr`, `supabase` (CLI, dev, for migrations), `zod`, shadcn/ui's own deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`), `vitest`. Seed and scripts run with Node 24's built-in TypeScript support, so no `tsx` is needed.
 - Later, asked at that milestone: `maplibre-gl`, `@tmcw/togeojson`, `recharts` (M2), a PDF library (M4), `razorpay` SDK or plain REST (M6), `resend` (M6), `@playwright/test` (M10).
+- Added in M10: `@playwright/test` and `@axe-core/playwright` (dev only). Razorpay and Resend are called over REST, so neither SDK was added.

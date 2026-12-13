@@ -6,15 +6,14 @@ import {
   addDays,
   insert,
   json,
-  lineString,
   lit,
   nextOccurrence,
   point,
   raw,
   seedId,
-  smallintArray,
   upsert,
 } from './lib.mts';
+import { catalogStatements, regionId, trekId } from './catalog.mts';
 import { densify, toGeoJson, toGpx } from './gpx.mts';
 import { regions, treks } from './data/treks.mts';
 import {
@@ -40,33 +39,16 @@ if (!password || password.length < 8) {
 const here = import.meta.dirname;
 const today = new Date();
 
-const regionId = (slug: string) => seedId(`region:${slug}`);
-const trekId = (slug: string) => seedId(`trek:${slug}`);
 const operatorId = (slug: string) => seedId(`operator:${slug}`);
 const userId = (key: string) => seedId(`user:${key}`);
-const gearId = (key: string) => seedId(`gear:${key}`);
 const logId = (key: string) => seedId(`log:${key}`);
 const trekBySlug = new Map(treks.map((t) => [t.slug, t]));
-const sampleTrekIds = treks.map((t) => lit(trekId(t.slug))).join(', ');
 
 const statements: string[] = [];
 const section = (title: string, ...sql: string[]) => statements.push(`-- ${title}`, ...sql.filter(Boolean));
 
-section(
-  'regions',
-  upsert(
-    'public.regions',
-    regions.map((r) => ({
-      id: regionId(r.slug),
-      country_code: r.countryCode,
-      name: r.name,
-      slug: r.slug,
-      default_currency: 'INR',
-      emergency_info: json(r.emergency),
-    })),
-    'id',
-  ),
-);
+// Regions, treks and the gear catalogue come first: everything else refers to them.
+section('catalog', ...catalogStatements());
 
 // Users are inserted directly into auth.users so no emails are sent; the signup trigger creates profiles.
 section(
@@ -168,85 +150,7 @@ section(
 );
 
 section(
-  'treks',
-  upsert(
-    'public.treks',
-    treks.map((t) => ({
-      id: trekId(t.slug),
-      region_id: regionId(t.region),
-      slug: t.slug,
-      name: t.name,
-      summary: t.summary,
-      difficulty: t.difficulty,
-      max_altitude_m: t.maxAltitudeM,
-      distance_km: t.distanceKm,
-      duration_days: t.days.length,
-      best_months: smallintArray(t.bestMonths),
-      start_point: point(t.start.lat, t.start.lon),
-      start_point_name: t.start.name,
-      route: t.route ? lineString(t.route.map(([lat, lon]) => [lat, lon])) : null,
-      permits_text: t.permits,
-      access_text: t.access,
-      medical_help_text: t.medical,
-      network_text: t.network,
-      safety_notes: t.safetyNotes ?? null,
-      status: 'published',
-      is_sample: true,
-    })),
-    'id',
-  ),
-  `delete from public.trek_days where trek_id in (${sampleTrekIds});`,
-  insert(
-    'public.trek_days',
-    treks.flatMap((t) =>
-      t.days.map((d, i) => ({
-        id: seedId(`day:${t.slug}:${i + 1}`),
-        trek_id: trekId(t.slug),
-        day_number: i + 1,
-        title: d.title,
-        distance_km: d.km,
-        start_alt_m: d.from,
-        end_alt_m: d.to,
-        description: d.text,
-      })),
-    ),
-  ),
-);
-
-const baseGear = [
-  'shoes', 'socks', 'base', 'pants', 'fleece', 'down', 'shell', 'cap', 'suncap', 'glasses',
-  'headlamp', 'bottles', 'backpack', 'daypack', 'poles', 'sunscreen', 'firstaid',
-];
-
-function gearFor(t: (typeof treks)[number]) {
-  const rows: Array<{ key: string; required: boolean; note: string | null }> = baseGear.map((key) => ({
-    key,
-    required: true,
-    note: key === 'shell' && t.bestMonths.some((m) => m >= 7 && m <= 8) ? 'Monsoon trek: expect rain every day.' : null,
-  }));
-  const snowy = t.winter || t.difficulty >= 4;
-  rows.push(
-    { key: 'microspikes', required: snowy, note: snowy ? 'Snow and ice expected on the trail.' : 'Useful for early-season snow.' },
-    { key: 'gaiters', required: snowy, note: null },
-    { key: 'gloves', required: snowy || t.difficulty >= 3, note: null },
-  );
-  return rows;
-}
-
-section(
-  'gear',
-  upsert(
-    'public.gear_items',
-    gearItems.map((g) => ({ id: gearId(g.key), name: g.name, category: g.category })),
-    'id',
-  ),
-  `delete from public.trek_gear where trek_id in (${sampleTrekIds});`,
-  insert(
-    'public.trek_gear',
-    treks.flatMap((t) =>
-      gearFor(t).map((g) => ({ trek_id: trekId(t.slug), gear_item_id: gearId(g.key), required: g.required, note: g.note })),
-    ),
-  ),
+  'gear partners',
   upsert(
     'public.gear_partners',
     gearPartners.map((p) => ({

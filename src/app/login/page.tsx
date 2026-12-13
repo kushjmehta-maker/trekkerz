@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { DevLogin } from '@/components/auth/dev-login';
 import { LoginForm } from '@/components/auth/login-form';
@@ -25,8 +26,17 @@ export default function LoginPage() {
             <LoginForm googleEnabled={googleAuthEnabled()} />
           </Suspense>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-col items-start gap-2">
           <p className="text-xs text-muted-foreground">{t('auth.terms')}</p>
+          <p className="text-xs">
+            <Link href="/terms" className="text-primary underline-offset-4 hover:underline">
+              {t('legal.terms')}
+            </Link>
+            {' · '}
+            <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
+              {t('legal.privacy')}
+            </Link>
+          </p>
         </CardFooter>
       </Card>
       {devLoginEnabled() ? (
