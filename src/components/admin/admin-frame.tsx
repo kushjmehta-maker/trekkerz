@@ -11,6 +11,9 @@ const NAV: Array<{ href: string; label: MessageKey; area: AdminArea }> = [
   { href: '/admin/revisions', label: 'review.navEdits', area: 'content' },
   { href: '/admin/logs', label: 'review.navLogs', area: 'staff' },
   { href: '/admin/certifications', label: 'review.navCertificates', area: 'staff' },
+  { href: '/admin/reports', label: 'admin.nav.reports', area: 'staff' },
+  { href: '/admin/operators', label: 'admin.nav.operators', area: 'staff' },
+  { href: '/admin/users', label: 'admin.nav.users', area: 'admin' },
 ];
 
 function allowed(user: CurrentUser, area: AdminArea) {

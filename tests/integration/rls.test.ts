@@ -706,3 +706,79 @@ describe('gear', () => {
     expect((await anon.from('gear_clicks').insert({ partner_id: partner })).error).not.toBeNull();
   });
 });
+
+describe('admin and moderation', () => {
+  it('records who resolved a report and allows one open report per item', async () => {
+    const entity = seedId('trek:kedarkantha');
+    const created = await clients.member
+      .from('reports')
+      .insert({ reporter_id: uid('member'), entity_type: 'trek', entity_id: entity, reason: 'RLS test report' })
+      .select('id')
+      .single();
+    expect(created.error).toBeNull();
+    const id = created.data!.id;
+    try {
+      const duplicate = await clients.member
+        .from('reports')
+        .insert({ reporter_id: uid('member'), entity_type: 'trek', entity_id: entity, reason: 'again' });
+      expect(duplicate.error?.code).toBe('23505');
+
+      expect((await clients.member.from('reports').update({ status: 'dismissed' }).eq('id', id).select('id')).data).toEqual([]);
+      const resolved = await clients.moderator
+        .from('reports')
+        .update({ status: 'resolved', resolved_by: uid('admin') })
+        .eq('id', id)
+        .select('status, resolved_by, resolved_at')
+        .single();
+      expect(resolved.data).toMatchObject({ status: 'resolved', resolved_by: uid('moderator') });
+      expect(resolved.data!.resolved_at).not.toBeNull();
+      expect((await clients.moderator.from('reports').update({ reason: 'edited' }).eq('id', id)).error?.code).toBe('42501');
+    } finally {
+      await clients.admin.from('reports').update({ status: 'dismissed' }).eq('id', id);
+    }
+  });
+
+  it('rate-limits what users post', async () => {
+    const ids: string[] = [];
+    try {
+      for (let i = 0; i < 10; i++) {
+        const { data, error } = await clients.member
+          .from('certifications')
+          .insert({ user_id: uid('member'), type: 'other', issuer: `RLS rate test ${i}` })
+          .select('id')
+          .single();
+        expect(error).toBeNull();
+        ids.push(data!.id);
+      }
+      const over = await clients.member.from('certifications').insert({ user_id: uid('member'), type: 'other', issuer: 'RLS rate test 10' });
+      expect(over.error?.code).toBe('22023');
+      expect(over.error?.message).toMatch(/too often/);
+    } finally {
+      await clients.member.from('certifications').delete().in('id', ids);
+    }
+  });
+
+  it('shows metrics to staff only', async () => {
+    expect((await clients.member.rpc('admin_metrics', { p_days: 30 })).error?.code).toBe('42501');
+    const { data, error } = await clients.moderator.rpc('admin_metrics', { p_days: 30 });
+    expect(error).toBeNull();
+    const metrics = data as { signups: { total: number }; test_bookings: number; money: unknown[] };
+    expect(metrics.signups.total).toBeGreaterThanOrEqual(7);
+    // Seeded bookings are test-mode and never count as revenue.
+    expect(metrics.test_bookings).toBeGreaterThanOrEqual(2);
+    expect(metrics.money).toEqual([]);
+  });
+
+  it('lets admins grant tiers and roles, but not remove their own admin role', async () => {
+    const promoted = await clients.admin.from('profiles').update({ tier: 'trail_expert' }).eq('user_id', uid('member')).select('tier').single();
+    expect(promoted.data!.tier).toBe('trail_expert');
+    await clients.admin.from('profiles').update({ tier: 'member' }).eq('user_id', uid('member'));
+    // Moderators cannot touch other people's profiles at all (RLS matches no rows).
+    expect((await clients.moderator.from('profiles').update({ tier: 'trail_expert' }).eq('user_id', uid('member')).select('tier')).data).toEqual([]);
+
+    const own = await clients.admin.from('user_roles').select('id').eq('user_id', uid('admin')).eq('role', 'admin').single();
+    const removed = await clients.admin.from('user_roles').delete().eq('id', own.data!.id);
+    expect(removed.error?.code).toBe('42501');
+    expect((await clients.admin.from('user_roles').select('id').eq('id', own.data!.id)).data).toHaveLength(1);
+  });
+});

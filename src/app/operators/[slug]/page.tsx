@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { ExternalLink, PenLine } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { ReportButton } from '@/components/common/report-button';
 import { SampleBanner } from '@/components/common/sample-banner';
 import { BatchList, OperatorStatusBadges, RatingLine, ReviewList, SafetyList } from '@/components/operators/operator-parts';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,7 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
           <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
           <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="block" />
         </div>
+        <ReportButton entityType="operator" entityId={operator.id} />
         {operator.description ? <p className="max-w-prose whitespace-pre-line">{operator.description}</p> : null}
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div>

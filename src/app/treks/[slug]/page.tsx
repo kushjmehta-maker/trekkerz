@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { ReportButton } from '@/components/common/report-button';
 import { SampleBanner } from '@/components/common/sample-banner';
 import { JsonLd } from '@/components/seo/json-ld';
 import { ConditionReports, Questions } from '@/components/treks/community';
@@ -106,6 +107,7 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
             <Suspense fallback={null}>
               <SuggestEditIsland slug={trek.slug} />
             </Suspense>
+            <ReportButton entityType="trek" entityId={trek.id} />
           </div>
         </div>
         <p className="text-lg text-muted-foreground">{trek.summary}</p>

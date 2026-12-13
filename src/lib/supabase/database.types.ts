@@ -681,7 +681,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "attach_payment_order":
+            "admin_metrics":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"attach_payment_order":
 { Args: { "p_booking_id": string,"p_order_id": string,"p_provider": string }; Returns: undefined
                            },
 "cancel_pending_booking":

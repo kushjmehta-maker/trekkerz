@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BadgeCheck, CalendarDays, Megaphone, ShieldQuestion, Star } from 'lucide-react';
+import { ReportButton } from '@/components/common/report-button';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -165,6 +166,9 @@ export function ReviewList({ reviews }: { reviews: OperatorReview[] }) {
             </p>
           ) : null}
           {review.body ? <p className="text-sm whitespace-pre-line">{review.body}</p> : null}
+          <div className="flex justify-end">
+            <ReportButton entityType="review" entityId={review.id} />
+          </div>
         </li>
       ))}
     </ul>

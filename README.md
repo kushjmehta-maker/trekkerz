@@ -121,7 +121,10 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/treks/[slug]/edit` | Verified trekkers suggest an edit (facts, itinerary, network, permits, GPX upload with preview) |
 | `/contribute/new` | Verified trekkers add a new trek page; it stays a draft until reviewed |
 | `/account#contributions` | Your edits and new pages with their review status and reviewer note |
-| `/admin` | Moderation overview with queue counts |
+| `/admin` | Moderation overview: queue counts and metrics (sign-ups, bookings, GMV, commission, verified reviews, gear clicks) |
+| `/admin/reports` | Content reports: resolve, dismiss, or remove the reported content |
+| `/admin/operators` | Approve listing, verify licences, Sponsored label, commission (admins), bookings needing refunds |
+| `/admin/users` | Admins: search users, set tiers (invite Trail Experts), grant or remove staff roles |
 | `/admin/revisions`, `/admin/revisions/[id]`, `/admin/drafts/[id]` | Trail experts and moderators: review edits as a field-by-field diff, and publish or reject new pages |
 | `/admin/logs`, `/admin/certifications` | Moderators: verify trek logs and certificates, with signed links to private evidence |
 | `/account/logbook` | Your logbook: stats, add past treks with optional evidence, send self-reported treks for verification, certificates |
@@ -174,6 +177,8 @@ Trust rules already enforced in the database:
   `review_trek_draft`), which check the reviewer's role and refuse self-review.
 - Tiers are recomputed by triggers when logs or certificates change: 1 log makes a Trekker;
   3 verified logs or a verified BMC/AMC certificate make a Verified Trekker.
+- Everything users post is rate-limited per user per day by database triggers.
+- Admins cannot remove their own admin role.
 
 ### Logbook and verification
 

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { TierBadge } from '@/components/common/tier-badge';
+import { ReportButton } from '@/components/common/report-button';
 import { Badge } from '@/components/ui/badge';
 import type { Author, ConditionReport, Question } from '@/lib/data/community';
 import { formatDate } from '@/lib/format';
@@ -58,7 +59,10 @@ export function ConditionReports({
                   ))}
               </dl>
               {report.note ? <p className="text-sm">{report.note}</p> : null}
-              <Byline author={report.author} date={report.observedOn} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Byline author={report.author} date={report.observedOn} />
+                <ReportButton entityType="condition_report" entityId={report.id} />
+              </div>
             </li>
           ))}
         </ul>
@@ -84,7 +88,10 @@ export function Questions({ trekId, slug, questions }: { trekId: string; slug: s
             <li key={question.id} className="space-y-3 rounded-xl border bg-card p-4">
               <div className="space-y-1">
                 <p className="font-medium">{question.body}</p>
-                <Byline author={question.author} date={question.createdAt} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Byline author={question.author} date={question.createdAt} />
+                  <ReportButton entityType="question" entityId={question.id} />
+                </div>
               </div>
               {question.answers.length > 0 ? (
                 <div className="space-y-1">
@@ -110,6 +117,7 @@ export function Questions({ trekId, slug, questions }: { trekId: string; slug: s
                               <AcceptAnswerIsland answerId={answer.id} questionAuthorId={question.author?.userId ?? null} />
                             </Suspense>
                           ) : null}
+                          <ReportButton entityType="answer" entityId={answer.id} />
                         </div>
                       </li>
                     ))}

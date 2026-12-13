@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Download, MapPin } from 'lucide-react';
+import { ReportButton } from '@/components/common/report-button';
 import { TierBadge } from '@/components/common/tier-badge';
 import { BadgeList, EntryItem, StatsGrid } from '@/components/logbook/logbook-parts';
 import { ShareProfileButton } from '@/components/logbook/share-profile';
@@ -109,6 +110,7 @@ async function ProfileContent({ params }: { params: PageProps<'/u/[handle]'>['pa
             </a>
           </Button>
           <ShareProfileButton url={`${siteUrl()}${path}`} title={profile.displayName} />
+          <ReportButton entityType="profile" entityId={profile.userId} />
         </div>
       </header>
 

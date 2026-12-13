@@ -90,7 +90,7 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 | `/book/[batchId]`, `/account/bookings`, `/account/bookings/[id]`, `/operator/[id]/bookings`, `/api/payments/razorpay/webhook` | signed-in / operator_admin / Razorpay | 6 |
 | `/next-trek` | all | 7 |
 | `/api/out/[partnerId]` | all | 8 |
-| `/admin`, `/admin/reports`, `/admin/operators` | moderator/admin | 9 |
+| `/admin` (metrics), `/admin/reports`, `/admin/operators`, `/admin/users` | moderator / admin (users) | 9 |
 
 ## Decisions made during milestone 1
 
@@ -161,6 +161,14 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Outbound links** go to `/api/out/[partnerId]?trek=...`, which records the click and redirects (302, `no-store`, `noindex`) to the partner URL with `ref=<affiliate code>` and UTM tags. Only http(s) partner URLs are followed. Links carry `rel="sponsored nofollow noopener"`, robots.txt disallows `/api/`, and every partner list carries an affiliate disclosure.
 - **Click tracking:** `public.record_gear_click` (callable by anyone, because clicks are anonymous) stores the partner, trek, signed-in user if any, and a daily-rotating salted SHA-256 of IP and user agent (`CLICK_HASH_SALT`), never the IP itself. One click per visitor, partner and trek counts per 30 minutes; crawlers and link-preview bots are skipped. Clicks are readable by staff only. Click counts are an engagement metric; affiliate payouts are reconciled with partners' own reports.
 
+## Decisions made during milestone 9
+
+- **Reports:** a Report button on trek pages, questions, answers, condition reports, operators, reviews and public profiles (it works in cached pages; the server action asks signed-out visitors to sign in). One open report per person per item. Moderators resolve, dismiss, or remove the content (questions, answers, condition reports and reviews), which closes every open report about it. A trigger records who closed a report and when, and reports cannot be edited.
+- **Rate limits** are database triggers (`private.rate_limit`) on everything users post, per user per rolling day: questions 20, answers 50, condition reports 20, reports 20, trek logs 50, certificates 10, reviews 20, trek edits 30, saved treks 200. Staff and server-side functions are exempt. Auth emails are rate-limited by Supabase Auth itself.
+- **Operators admin:** staff approve listing, verify licences and set the Sponsored label; admins also set commission (0 to 50%, stored as basis points, applies to new bookings). Paid bookings flagged for a refund are listed there too.
+- **Users admin (admins only):** search by handle or name, set tiers (Trail Expert is only ever granted here), grant and remove staff roles. A trigger stops admins removing their own admin role.
+- **Metrics:** `public.admin_metrics(days)` (staff only): sign-ups, paid and completed bookings, GMV and commission per currency (test-mode bookings excluded and counted separately), verified reviews and logs, operators listed and verified, gear clicks, and queue sizes.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.
@@ -173,7 +181,7 @@ Each milestone ends with typecheck, lint and tests, then a git commit, a summary
 6. ✅ **Booking:** Razorpay test checkout, webhook, confirmation email, operator bookings dashboard, mark completion → verifies the log and unlocks a verified review.
 7. ✅ **Next Trek finder:** quiz + logbook → pure, tested rule-based scorer → 3 picks with reasons.
 8. ✅ **Gear:** per-trek list, partners near the start point, affiliate links, click tracking.
-9. **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
+9. ✅ **Admin:** queues, reports, operator verification, metrics (signups, bookings, GMV, commission, verified reviews).
 10. **Launch hardening:** "save for offline" service worker, Lighthouse ≥85 mobile pass, accessibility pass, Playwright flows 1, 2 and 4, README, Vercel deploy.
 
 ## Dependencies (beyond the listed stack, for approval)

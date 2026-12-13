@@ -314,6 +314,7 @@ section(
   'test leftovers',
   // Clicks recorded by the RLS test suite use this visitor-hash prefix.
   `delete from public.gear_clicks where visitor_hash like '${'f'.repeat(48)}%';`,
+  `delete from public.reports where reason like 'RLS%';`,
 );
 
 section(
