@@ -75,7 +75,6 @@ export default function HomePage() {
           {t('home.treksTitle')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('home.treksBody')}</p>
-        <SampleBanner className="mt-4" />
         <TrekGrid />
       </section>
 
@@ -94,10 +93,12 @@ export default function HomePage() {
 
 async function TrekGrid() {
   const treks = await getTrekSummaries();
+  const shown = treks.slice(0, HOME_TREK_COUNT);
   return (
     <>
+      {shown.some((trek) => trek.isSample) ? <SampleBanner className="mt-4" /> : null}
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {treks.slice(0, HOME_TREK_COUNT).map((trek) => (
+        {shown.map((trek) => (
           <li key={trek.id}>
             <TrekCard trek={trek} />
           </li>

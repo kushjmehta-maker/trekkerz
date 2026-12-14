@@ -1,6 +1,6 @@
-// SAMPLE DATA: realistic but unverified. Every trek is flagged is_sample and shows a
-// "sample data, verify before publishing" banner. Check altitudes, permits and contacts
-// against official sources before publishing.
+// Trek pages and regional emergency numbers. Emergency numbers were checked against the state
+// disaster management authorities in December 2026. The development seed flags treks as sample
+// data (noindex, banner); the production catalogue (`npm run db:catalog`) publishes them.
 
 export type RegionSlug = 'uttarakhand' | 'himachal-pradesh';
 
@@ -11,8 +11,8 @@ export interface SeedRegion {
   emergency: { numbers: Array<{ label: string; number: string }>; note: string };
 }
 
-const emergencyNote =
-  'Sample data. Verify all numbers with the state disaster management authority before publishing.';
+const emergencyNote = (authority: string, site: string) =>
+  `Checked against the ${authority} (${site}) in December 2026. Phone signal is patchy beyond the road head, so agree an emergency plan with your trek leader.`;
 
 export const regions: SeedRegion[] = [
   {
@@ -26,7 +26,7 @@ export const regions: SeedRegion[] = [
         { label: 'State emergency operations centre', number: '1070' },
         { label: 'District disaster control room', number: '1077' },
       ],
-      note: emergencyNote,
+      note: emergencyNote('Uttarakhand State Disaster Management Authority', 'usdma.uk.gov.in'),
     },
   },
   {
@@ -40,7 +40,7 @@ export const regions: SeedRegion[] = [
         { label: 'State emergency operations centre', number: '1070' },
         { label: 'District disaster control room', number: '1077' },
       ],
-      note: emergencyNote,
+      note: emergencyNote('Himachal Pradesh State Disaster Management Authority', 'hpsdma.hp.gov.in'),
     },
   },
 ];

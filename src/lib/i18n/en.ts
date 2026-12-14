@@ -214,7 +214,7 @@ export const en = {
     openInOsm: 'Open in OpenStreetMap',
     downloadGpx: 'Download GPX track',
     sampleGpx: 'Sample track for development. Do not navigate with it.',
-    routeSource: 'Approximate route line.',
+    routeSource: 'Approximate route line, for orientation only. Do not navigate with it.',
     trackSource: 'Verified GPX track.',
   },
   profile: {

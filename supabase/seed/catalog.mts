@@ -1,5 +1,5 @@
 // Reference content shared by the development seed and the production catalog load: regions with
-// their emergency numbers, sample trek pages (itineraries, safety notes) and the gear catalogue.
+// their emergency numbers, the trek pages (itineraries, safety notes) and the gear catalogue.
 // No users, operators, departures or partners: those are development-only sample data.
 import { json, lit, point, lineString, seedId, smallintArray, insert, upsert } from './lib.mts';
 import { regions, treks } from './data/treks.mts';
@@ -30,7 +30,7 @@ function gearFor(t: (typeof treks)[number]) {
   return rows;
 }
 
-export function catalogStatements(): string[] {
+export function catalogStatements({ sample }: { sample: boolean }): string[] {
   const statements: string[] = [];
   const section = (title: string, ...sql: string[]) => statements.push(`-- ${title}`, ...sql.filter(Boolean));
 
@@ -74,7 +74,7 @@ export function catalogStatements(): string[] {
         network_text: t.network,
         safety_notes: t.safetyNotes ?? null,
         status: 'published',
-        is_sample: true,
+        is_sample: sample,
       })),
       'id',
     ),

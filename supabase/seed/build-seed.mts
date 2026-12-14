@@ -48,7 +48,7 @@ const statements: string[] = [];
 const section = (title: string, ...sql: string[]) => statements.push(`-- ${title}`, ...sql.filter(Boolean));
 
 // Regions, treks and the gear catalogue come first: everything else refers to them.
-section('catalog', ...catalogStatements());
+section('catalog', ...catalogStatements({ sample: true }));
 
 // Users are inserted directly into auth.users so no emails are sent; the signup trigger creates profiles.
 section(

@@ -22,7 +22,6 @@ export default function TreksPage({ searchParams }: PageProps<'/treks'>) {
         <h1 className="text-3xl font-bold tracking-tight">{t('atlas.title')}</h1>
         <p className="max-w-2xl text-muted-foreground">{t('atlas.description')}</p>
       </header>
-      <SampleBanner />
       {/* Filters come from the URL, which is only known per request. */}
       <Suspense fallback={<ListingSkeleton />}>
         <TrekListing searchParams={searchParams} />
@@ -46,6 +45,7 @@ async function TrekListing({ searchParams }: { searchParams: PageProps<'/treks'>
         <TrekFiltersForm regions={regions} filters={filters} />
       </aside>
       <section aria-labelledby="results-count" className="space-y-4">
+        {results.some((trek) => trek.isSample) ? <SampleBanner /> : null}
         <h2 id="results-count" className="text-sm font-medium text-muted-foreground" aria-live="polite">
           {results.length === 1 ? t('atlas.oneResult') : t('atlas.results', { count: results.length })}
         </h2>

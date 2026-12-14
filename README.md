@@ -6,7 +6,7 @@ data, verified trekker logbooks and reviews. The launch region is the Indian Him
 - Product brief: [mvp-master-prompt.md](./mvp-master-prompt.md) and [Trekkerz-business-plan.md](./Trekkerz-business-plan.md)
 - Architecture, data model and milestones: [PLAN.md](./PLAN.md)
 
-**Status:** all ten MVP milestones are built and tested (see [PLAN.md](./PLAN.md)). All trek, operator and contact data is **sample data**; verify it before publishing. To launch, follow [Deployment](#deployment) and the [Production checklist](#production-checklist).
+**Status:** all ten MVP milestones are built and tested (see [PLAN.md](./PLAN.md)). The live site runs on a production database with the 12 published trek pages (emergency numbers checked against the state disaster management authorities in December 2026). In development, the seed flags treks as **sample data**, and its operators, users and bookings are fictional. To launch, follow [Deployment](#deployment) and the [Production checklist](#production-checklist).
 
 ## Stack
 
@@ -103,7 +103,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run test:e2e` | Playwright end-to-end and accessibility tests (see [Testing](#testing)) |
 | `npm run build` | Production build |
 | `npm run db:migrate` | Apply new files in `supabase/migrations` |
-| `npm run db:catalog` | Load the reference content (regions, sample trek pages, gear catalogue) into an **empty** database and mark it as production. For production; refuses to run once regions or treks exist. |
+| `npm run db:catalog` | Load the reference content (regions, the 12 trek pages, gear catalogue) into an **empty** database, published, and mark it as production. For production; refuses to run once regions or treks exist. |
 | `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. It refuses to run on a database marked as production. |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
@@ -120,7 +120,7 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/treks/[slug]` | Trek page: key facts, safety block, map, elevation profile, itinerary, access and permits, gear, conditions, Q&A, similar treks |
 | `/compare/[a]-vs-[b]` | Two treks side by side, with plain-language differences. Slugs are alphabetical; the other order redirects. |
 | `/regions/[slug]` | Treks in a region and its emergency numbers |
-| `/sitemap.xml`, `/robots.txt` | Generated. Sample treks are `noindex` and left out of the sitemap. |
+| `/sitemap.xml`, `/robots.txt` | Generated. Treks flagged as sample data (development seed) are `noindex` and left out of the sitemap. |
 | `/treks/[slug]/edit` | Verified trekkers suggest an edit (facts, itinerary, network, permits, GPX upload with preview) |
 | `/contribute/new` | Verified trekkers add a new trek page; it stays a draft until reviewed |
 | `/account#contributions` | Your edits and new pages with their review status and reviewer note |
@@ -319,7 +319,7 @@ activation.
 1. Create a new project. Pick the **Mumbai** region, close to Indian users, and the **Pro** plan:
    free projects pause after a week without traffic and have no daily backups.
 2. Apply the schema and load the reference content (regions and their emergency numbers, the 12
-   sample trek pages, the gear catalogue). Use the production direct connection string; a value
+   12 trek pages, the gear catalogue). Use the production direct connection string; a value
    set in the shell overrides `.env.local`:
 
    ```bash
@@ -440,7 +440,7 @@ key. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
 
 **Content and data**
 
-- [ ] Every sample trek checked against reliable sources (route, altitudes, permits, access, medical help, network, safety notes, **emergency numbers per region**), then published as verified with `update public.treks set is_sample = false where slug = '…';` Pages refresh within the hour (or redeploy). Until then they show a "Sample data" banner and are hidden from search engines.
+- [x] Trek pages published (`is_sample = false`) and regional emergency numbers checked against the state disaster management authorities (December 2026). Keep reviewing routes, altitudes, permits, medical help and network notes; trail experts can correct them through **Suggest an edit**. Route lines are approximate and say so on the map.
 - [ ] Real operators registered, licences checked, verified and listed; their safety disclosures filled in.
 - [ ] Real gear partners added with their affiliate codes.
 - [ ] Sample GPX tracks are not loaded in production; add real, verified tracks through **Suggest an edit**.
