@@ -103,8 +103,8 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run test:e2e` | Playwright end-to-end and accessibility tests (see [Testing](#testing)) |
 | `npm run build` | Production build |
 | `npm run db:migrate` | Apply new files in `supabase/migrations` |
-| `npm run db:catalog` | Load the reference content (regions, sample trek pages, gear catalogue) into an **empty** database. For production; refuses to run once regions or treks exist. |
-| `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. |
+| `npm run db:catalog` | Load the reference content (regions, sample trek pages, gear catalogue) into an **empty** database and mark it as production. For production; refuses to run once regions or treks exist. |
+| `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. It refuses to run on a database marked as production. |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
@@ -331,7 +331,15 @@ activation.
    ```
 
    **Never run `npm run db:seed` against production.** It creates test users with a known password,
-   fictional operators that could take bookings, and turns on test payments.
+   fictional operators that could take bookings, and turns on test payments. `db:catalog` marks the
+   database as production (`private.app_settings`: `environment` = `"production"`), and the seed
+   refuses to run on a database with that mark.
+
+   To turn an existing development project into production instead, delete the test users
+   (`@trekkerz.test`), sample operators and gear partners, the seeded GPX tracks and bookings, and
+   uploaded test files (through the Storage API), remove the `mock_payments` setting, and add the
+   `environment` mark. Keep a separate development project for `db:seed`, `test:db` and
+   `test:e2e`.
 3. **Authentication > URL Configuration:** Site URL `https://<your-domain>`; Redirect URLs
    `https://<your-domain>/**`.
 4. **Authentication > Email Templates:** update **Magic Link** and **Confirm signup** as in

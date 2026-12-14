@@ -43,11 +43,20 @@ switch (task) {
     node('supabase/seed/build-catalog.mts');
     supabase(['db', 'query', '--yes', '--file', 'supabase/catalog.sql']);
     break;
-  case 'seed':
+  case 'seed': {
+    const marker = supabase(
+      ['db', 'query', '--yes', '--output-format', 'json', "select exists (select 1 from private.app_settings where key = 'environment' and value = '\"production\"'::jsonb) as production"],
+      true,
+    );
+    if (/"production":\s*true/.test(marker)) {
+      console.error('Refusing to seed: this database is marked as production. Point SUPABASE_DB_URL at a development project.');
+      process.exit(1);
+    }
     node('supabase/seed/build-seed.mts');
     supabase(['db', 'query', '--yes', '--file', 'supabase/seed.sql']);
     node('supabase/seed/upload-files.mts');
     break;
+  }
   case 'advisors':
     supabase(['db', 'advisors', '--type', 'all', '--level', 'warn']);
     break;

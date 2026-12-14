@@ -1,7 +1,8 @@
 // Builds supabase/catalog.sql: the reference content a new (production) database needs: regions
 // with emergency numbers, the sample trek pages and the gear catalogue. No users, operators,
 // departures, partners or test settings. Run through `npm run db:catalog`.
-// It refuses to run on a database that already has regions or treks, so edits are never overwritten.
+// It refuses to run on a database that already has regions or treks, so edits are never overwritten,
+// and marks the database as production so `npm run db:seed` refuses to run against it.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { catalogCounts, catalogStatements } from './catalog.mts';
@@ -13,6 +14,8 @@ begin
     raise exception 'This database already has regions or treks. The catalogue only loads into an empty database; edit content in the app instead.';
   end if;
 ${catalogStatements().join('\n')}
+  -- Marks the database as production, so the development seed refuses to run against it.
+  insert into private.app_settings (key, value) values ('environment', '"production"') on conflict (key) do update set value = excluded.value;
 end
 $catalog$;
 `;
