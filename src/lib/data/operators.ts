@@ -14,6 +14,8 @@ export interface OperatorSummary {
   name: string;
   description: string | null;
   website: string | null;
+  /** Shown on the operator's page so trekkers can contact them while online booking is off. */
+  contactEmail: string | null;
   licenceInfo: string | null;
   verified: boolean;
   /** Paid placement. Shown as a label only; never used for ordering. */
@@ -64,7 +66,7 @@ export interface TrekOperatorOffer {
   nextDeparture: string | null;
 }
 
-const OPERATOR_COLUMNS = `id, slug, name, description, website, licence_info, verified, sponsored, is_sample, rating_cache, rating_count,
+const OPERATOR_COLUMNS = `id, slug, name, description, website, contact_email, licence_info, verified, sponsored, is_sample, rating_cache, rating_count,
   operator_regions(regions(name, slug)),
   operator_safety(trekkers_per_guide, max_batch_size, leader_certifications, carries_oxygen, carries_sat_phone,
     first_aid_level, insurance_included, cancellation_policy, updated_at)`;
@@ -75,6 +77,7 @@ interface OperatorRow {
   name: string;
   description: string | null;
   website: string | null;
+  contact_email: string | null;
   licence_info: string | null;
   verified: boolean;
   sponsored: boolean;
@@ -117,6 +120,7 @@ function toSummary(row: OperatorRow): OperatorSummary {
     name: row.name,
     description: row.description,
     website: row.website,
+    contactEmail: row.contact_email,
     licenceInfo: row.licence_info,
     verified: row.verified,
     sponsored: row.sponsored,

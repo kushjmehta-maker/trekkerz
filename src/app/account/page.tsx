@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Contributions } from '@/components/account/contributions';
+import { DeleteAccountForm } from '@/components/account/delete-account-form';
 import { ProfileForm } from '@/components/account/profile-form';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
@@ -128,6 +129,20 @@ async function AccountContent() {
         </CardHeader>
         <CardContent>
           <ProfileForm profile={user.profile} />
+        </CardContent>
+      </Card>
+
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <h2 className="font-semibold">{t('account.delete.title')}</h2>
+          <CardDescription>{t('account.delete.intro')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>{t('account.delete.removed')}</p>
+            <p>{t('account.delete.kept')}</p>
+          </div>
+          <DeleteAccountForm />
         </CardContent>
       </Card>
     </>

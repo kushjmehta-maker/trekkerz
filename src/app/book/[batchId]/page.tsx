@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { SampleBanner } from '@/components/common/sample-banner';
@@ -13,7 +13,8 @@ import { requireUser } from '@/lib/auth/session';
 import { formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
-import { paymentSetup } from '@/lib/payments/config';
+import { onlineBookingEnabled, paymentSetup } from '@/lib/payments/config';
+import { createPublicClient } from '@/lib/supabase/public';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: t('booking.metaTitle'), robots: { index: false } };
@@ -33,6 +34,11 @@ export default function BookPage({ params }: PageProps<'/book/[batchId]'>) {
 async function BookContent({ params }: { params: PageProps<'/book/[batchId]'>['params'] }) {
   const { batchId } = await params;
   if (!UUID.test(batchId)) notFound();
+  if (!onlineBookingEnabled()) {
+    // Online booking is off: send old booking links to the operator's contact details instead.
+    const { data } = await createPublicClient().from('batches').select('operators(slug)').eq('id', batchId).maybeSingle();
+    redirect(data?.operators ? `/operators/${data.operators.slug}#contact` : '/operators');
+  }
   const user = await requireUser(`/book/${batchId}`);
   const supabase = await createClient();
   const { data: batch } = await supabase

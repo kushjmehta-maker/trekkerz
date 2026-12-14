@@ -4,6 +4,7 @@ import { ReportButton } from '@/components/common/report-button';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { departureCta } from '@/lib/booking/cta';
 import type { OperatorReview, PublicBatch } from '@/lib/data/operators';
 import { formatDate, formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -64,12 +65,17 @@ export function SafetyList({ safety }: { safety: SafetyDisclosure | null }) {
 export function BatchList({
   batches,
   operatorName,
-  bookable,
+  verified,
+  onlineBooking,
+  contactHref,
   showTrek = true,
 }: {
   batches: PublicBatch[];
   operatorName: string;
-  bookable: boolean;
+  verified: boolean;
+  onlineBooking: boolean;
+  /** Where "Contact operator" leads while online booking is off: the operator page's contact section. */
+  contactHref: string;
   showTrek?: boolean;
 }) {
   if (batches.length === 0) return <p className="text-sm text-muted-foreground">{t('operatorsPage.noBatches')}</p>;
@@ -77,6 +83,8 @@ export function BatchList({
     <ul className="divide-y rounded-lg border">
       {batches.map((batch) => {
         const open = batch.status === 'open' && batch.seatsLeft > 0;
+        const cta = departureCta({ open, verified, onlineBooking });
+        const labelVars = { trek: batch.trekName, operator: operatorName, date: formatDate(batch.startDate) };
         return (
           <li key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="space-y-0.5">
@@ -94,20 +102,19 @@ export function BatchList({
                 {open ? t('operatorsPage.seatsLeft', { count: batch.seatsLeft }) : t('operatorsPage.full')}
               </p>
             </div>
-            {open && bookable ? (
+            {cta === 'book' ? (
               <Button asChild size="sm">
-                <Link
-                  href={`/book/${batch.id}`}
-                  aria-label={t('operatorsPage.bookLabel', {
-                    trek: batch.trekName,
-                    operator: operatorName,
-                    date: formatDate(batch.startDate),
-                  })}
-                >
+                <Link href={`/book/${batch.id}`} aria-label={t('operatorsPage.bookLabel', labelVars)}>
                   {t('operatorsPage.book')}
                 </Link>
               </Button>
-            ) : open ? (
+            ) : cta === 'contact' ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={contactHref} aria-label={t('operatorsPage.contactLabel', labelVars)}>
+                  {t('operatorsPage.contact')}
+                </Link>
+              </Button>
+            ) : cta === 'soon' ? (
               <span className="text-xs text-muted-foreground">{t('operatorsPage.bookingSoon')}</span>
             ) : null}
           </li>

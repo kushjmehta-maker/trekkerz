@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { supabasePublishableKey, supabaseUrl } from '@/lib/env';
 import type { Database } from './database.types';
 
-const PROTECTED_PREFIXES = ['/account', '/operator', '/admin', '/contribute', '/book'];
+// /book signs visitors in itself, so it can first send them to the operator's contact details while online booking is off.
+const PROTECTED_PREFIXES = ['/account', '/operator', '/admin', '/contribute'];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

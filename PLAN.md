@@ -186,6 +186,11 @@ Changes from the brief are marked **(+)**. All tables use uuid PKs, `created_at`
 - **Health check:** `/api/health` reads one row with the anonymous client (5-second timeout) and returns 200 or 503, never cached, for uptime monitors.
 - **Lighthouse** (mobile, local production build): performance 90 to 94, accessibility 100, best practices 100. SEO is 100 except on sample trek pages, which are `noindex` on purpose.
 
+## Decisions after launch
+
+- **Online booking off:** with no payment provider in production, departures offer **Contact operator** (`departureCta` in `src/lib/booking/cta.ts`), leading to a "How to book" section on the operator page with their website and contact email. Operators are told at registration that the email is shown there. `/book/...` redirects to it, and `/book` is no longer in the proxy's sign-in list because the page signs people in itself when booking is on.
+- **Account deletion:** self-serve, as the privacy policy and the app stores require. `public.delete_my_account(p_dry_run)` checks first (only admin, upcoming paid trek), then deletes unpaid bookings, scrubs and detaches paid ones (`bookings.user_id` is now nullable, `on delete set null`), drops unapproved GPX tracks and deletes the auth user. A transaction-local setting lets the admin-role guard allow the person's own admin role to go with their account. Private files are removed through the Storage API first, because Storage objects are not linked to users in the database. Verified with rolled-back SQL scenarios and an end-to-end UI run.
+
 ## Milestones
 
 Each milestone ends with typecheck, lint and tests, then a git commit, a summary of what works and what is stubbed, and a pause for your OK.

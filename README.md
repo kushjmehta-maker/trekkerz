@@ -124,6 +124,7 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/treks/[slug]/edit` | Verified trekkers suggest an edit (facts, itinerary, network, permits, GPX upload with preview) |
 | `/contribute/new` | Verified trekkers add a new trek page; it stays a draft until reviewed |
 | `/account#contributions` | Your edits and new pages with their review status and reviewer note |
+| `/account` (bottom) | Delete your account (type DELETE to confirm); afterwards `/goodbye` |
 | `/admin` | Moderation overview: queue counts and metrics (sign-ups, bookings, GMV, commission, verified reviews, gear clicks) |
 | `/admin/reports` | Content reports: resolve, dismiss, or remove the reported content |
 | `/admin/operators` | Approve listing, verify licences, Sponsored label, commission (admins), bookings needing refunds |
@@ -212,6 +213,10 @@ are private and harmless, but a periodic clean-up job is a good idea once usage 
 
 ### Booking and payments
 
+**While online booking is off** (production without Razorpay keys), departures show **Contact
+operator** instead of Book. It leads to a "How to book" section on the operator's page with their
+website and contact email, and old `/book/...` links redirect there.
+
 1. A trekker picks a departure from a verified operator and fills in trekkers, contact and an
    emergency contact. The database prices the booking and holds the seats for 15 minutes.
 2. They pay the deposit (20%) or the full amount. With Razorpay keys set, Razorpay Checkout opens;
@@ -234,6 +239,20 @@ URL (for example a tunnel) and `RAZORPAY_WEBHOOK_SECRET`.
    again on the server (max 5 MB; it must pass within 50 km of the trek start).
 3. A trail expert or moderator reviews the diff at `/admin/revisions` and approves or rejects it
    with a note. Approval updates the public trek page immediately (cache tags are invalidated).
+
+### Deleting an account
+
+Anyone can delete their account at the bottom of `/account` by typing DELETE. The server action
+runs `public.delete_my_account` as a dry run first, so nothing changes when deletion is not
+allowed: the only admin must appoint another admin first, and an upcoming paid trek must be
+cancelled with the operator first. It then removes the person's private files (evidence and
+unpublished GPX uploads, through the Storage API) and deletes the auth user, which cascades to the
+profile, logbook, certificates, reviews, Q&A, condition reports, saved treks and pending edits.
+
+Two things outlive the account: published trek edits and approved GPX tracks stay on the trek
+pages without the person's name, and paid or refunded bookings stay for tax records, detached
+from the account and stripped of phone numbers, emergency contacts and trekker details. Unpaid
+bookings are deleted and their seats released.
 
 ### Saving treks for offline use
 

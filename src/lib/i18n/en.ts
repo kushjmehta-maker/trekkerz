@@ -113,6 +113,11 @@ export const en = {
     emergency:
       'Trekkerz is not an emergency service. Call 112, India’s emergency number, and tell your trek leader. Each trek page lists the emergency numbers for its region.',
   },
+  goodbye: {
+    title: 'Your account has been deleted',
+    body: 'Your profile, logbook and uploads are gone. You can still browse treks without an account, and you are welcome back any time.',
+    browse: 'Browse treks',
+  },
   footer: {
     links: 'Site',
     policies: 'Policies',
@@ -581,6 +586,18 @@ export const en = {
     terms: 'By continuing you agree that operators, not Trekkerz, run the treks you book.',
   },
   account: {
+    delete: {
+      title: 'Delete your account',
+      intro: 'This permanently deletes your Trekkerz account. It cannot be undone.',
+      removed:
+        'Deleted: your profile, logbook, certificates and evidence files, reviews, questions and answers, condition reports, saved treks, and edits still waiting for review.',
+      kept: 'Kept: trek edits and GPX tracks already published stay on the trek pages without your name. Records of paid bookings stay for tax purposes, without phone numbers, emergency contacts or trekker details.',
+      confirmLabel: 'Type DELETE to confirm',
+      confirmMismatch: 'Type DELETE to confirm.',
+      submit: 'Delete my account',
+      deleting: 'Deleting…',
+      failed: 'Your account could not be deleted. Please try again, or contact us.',
+    },
     title: 'Your account',
     signedInAs: 'Signed in as {email}',
     tier: 'Trekker tier',
@@ -660,7 +677,7 @@ export const en = {
     licenceInfo: 'Licence or registration',
     licenceHint: 'Your state or adventure tourism registration number and the issuing authority.',
     contactEmail: 'Booking contact email',
-    contactEmailHint: 'Booking notifications are sent here, and trekkers who book with you see it.',
+    contactEmailHint: 'Booking notifications are sent here. It is shown on your Trekkerz page so trekkers can contact you, and in booking confirmations.',
     regions: 'Regions you operate in',
     nav: {
       label: 'Operator',
@@ -765,6 +782,13 @@ export const en = {
     book: 'Book',
     bookLabel: 'Book {trek} with {operator}, starting {date}',
     bookingSoon: 'Bookings open after verification',
+    contact: 'Contact operator',
+    contactLabel: 'Contact {operator} about {trek}, starting {date}',
+    howToBookTitle: 'How to book',
+    howToBookBody: 'Online booking on Trekkerz is not available yet. Contact {operator} directly to book a departure, and ask about their cancellation policy before you pay.',
+    contactWebsite: 'Website',
+    contactEmail: 'Email',
+    noContact: '{operator} has not added contact details yet.',
     reviewsTitle: 'Reviews',
     reviewsNote:
       'Only verified reviews count toward the rating: the reviewer completed a Trekkerz booking with this operator, or a moderator checked evidence of their trek with them.',

@@ -13,6 +13,7 @@ import { getListedOperators, getOperatorBySlug } from '@/lib/data/operators';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { disclosedCount, SAFETY_FIELDS } from '@/lib/operators/disclosure';
+import { onlineBookingEnabled } from '@/lib/payments/config';
 
 export async function generateStaticParams() {
   const operators = await getListedOperators();
@@ -46,6 +47,7 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
   const { slug } = await params;
   const operator = await getOperatorBySlug(slug);
   if (!operator) notFound();
+  const onlineBooking = onlineBookingEnabled();
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-10 px-4 py-8">
@@ -106,8 +108,55 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
         <h2 id="batches-heading" className="text-xl font-semibold">
           {t('operatorsPage.batchesTitle')}
         </h2>
-        <BatchList batches={operator.batches} operatorName={operator.name} bookable={operator.verified} />
+        <BatchList
+          batches={operator.batches}
+          operatorName={operator.name}
+          verified={operator.verified}
+          onlineBooking={onlineBooking}
+          contactHref="#contact"
+        />
       </section>
+
+      {onlineBooking ? null : (
+        <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-20 space-y-3 rounded-xl border p-4 sm:p-5">
+          <h2 id="contact-heading" className="text-xl font-semibold">
+            {t('operatorsPage.howToBookTitle')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('operatorsPage.howToBookBody', { operator: operator.name })}</p>
+          {operator.website || operator.contactEmail ? (
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {operator.website ? (
+                <div>
+                  <dt className="text-muted-foreground">{t('operatorsPage.contactWebsite')}</dt>
+                  <dd>
+                    <a
+                      href={operator.website}
+                      target="_blank"
+                      rel="nofollow noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {operator.website.replace(/^https?:\/\//, '')}
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+              {operator.contactEmail ? (
+                <div>
+                  <dt className="text-muted-foreground">{t('operatorsPage.contactEmail')}</dt>
+                  <dd>
+                    <a href={`mailto:${operator.contactEmail}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                      {operator.contactEmail}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : (
+            <p className="text-sm">{t('operatorsPage.noContact', { operator: operator.name })}</p>
+          )}
+        </section>
+      )}
 
       <section id="reviews" aria-labelledby="reviews-heading" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

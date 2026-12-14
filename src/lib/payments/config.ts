@@ -21,3 +21,8 @@ export function paymentSetup(): PaymentSetup {
 export function webhookSecret(): string | null {
   return process.env.RAZORPAY_WEBHOOK_SECRET || null;
 }
+
+/** False in production until Razorpay keys are set: departures then show "Contact operator" instead of "Book". */
+export function onlineBookingEnabled(): boolean {
+  return paymentSetup().provider !== 'none';
+}

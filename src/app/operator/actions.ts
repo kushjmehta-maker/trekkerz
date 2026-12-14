@@ -231,7 +231,7 @@ export async function markCompletion(_prev: OperatorFormState, formData: FormDat
   const { error } = await supabase.rpc('set_booking_completion', { p_booking_id: bookingId, p_status: status });
   if (error) return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')) };
 
-  if (booking) updateTag(profileTag(booking.user_id));
+  if (booking?.user_id) updateTag(profileTag(booking.user_id));
   invalidateOperator(operator.slug);
   refresh();
   return { status: 'saved', message: t('operatorBookings.marked'), savedAt: Date.now() };

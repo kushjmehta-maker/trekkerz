@@ -11,6 +11,7 @@ import { getTrekOperatorOffers } from '@/lib/data/operators';
 import { getTrekDetail, getTrekSummaries } from '@/lib/data/treks';
 import { t } from '@/lib/i18n';
 import { isIndexable } from '@/lib/treks/seo';
+import { onlineBookingEnabled } from '@/lib/payments/config';
 
 export async function generateStaticParams() {
   const treks = await getTrekSummaries();
@@ -81,7 +82,9 @@ async function Content({ params }: { params: PageProps<'/treks/[slug]/operators'
                 <BatchList
                   batches={offer.batches}
                   operatorName={offer.operator.name}
-                  bookable={offer.operator.verified}
+                  verified={offer.operator.verified}
+                  onlineBooking={onlineBookingEnabled()}
+                  contactHref={`/operators/${offer.operator.slug}#contact`}
                   showTrek={false}
                 />
               </div>

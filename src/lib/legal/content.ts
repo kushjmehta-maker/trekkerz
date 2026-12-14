@@ -178,13 +178,13 @@ export function privacyPolicy(c: Company): LegalDocument {
       {
         heading: 'How long we keep it',
         blocks: [
-          'We keep your account data until you ask us to delete your account. Booking and payment records are kept for as long as tax and accounting law requires, even after an account is deleted. Server logs are kept for a short period for security.',
+          'We keep your account data until you delete your account. You can do that yourself at the bottom of your account page; it removes your profile, logbook, uploads and posts straight away. Trek edits and GPX tracks already published stay on the trek pages without your name. Records of paid bookings are kept for as long as tax and accounting law requires, without phone numbers, emergency contacts or trekker details. Server logs are kept for a short period for security.',
         ],
       },
       {
         heading: 'Your rights',
         blocks: [
-          `You can ask to see, correct or delete your personal data, withdraw consent, or nominate someone to act for you, by writing to ${c.privacyEmail}. You can edit most of your profile and logbook yourself in your account. If you are not satisfied with our answer, contact our grievance officer, ${c.grievanceOfficer} (${c.grievanceEmail}), and then the Data Protection Board of India.`,
+          `You can ask to see, correct or delete your personal data, withdraw consent, or nominate someone to act for you, by writing to ${c.privacyEmail}. You can edit your profile and logbook, and delete your account, yourself in your account. If you are not satisfied with our answer, contact our grievance officer, ${c.grievanceOfficer} (${c.grievanceEmail}), and then the Data Protection Board of India.`,
         ],
       },
       {

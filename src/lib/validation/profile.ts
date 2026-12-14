@@ -55,3 +55,13 @@ export function profileToForm(profile: Profile): ProfileFormValues {
     fitnessLevel: profile.fitnessLevel?.toString() ?? '',
   };
 }
+
+export const DELETE_CONFIRMATION = 'DELETE';
+
+/** Account deletion asks the user to type DELETE (any case), so it cannot happen by accident. */
+export const deleteAccountSchema = z.object({
+  confirm: z.coerce
+    .string()
+    .trim()
+    .refine((value) => value.toUpperCase() === DELETE_CONFIRMATION, t('account.delete.confirmMismatch')),
+});

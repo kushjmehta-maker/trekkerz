@@ -14,6 +14,7 @@ const PUBLIC_PAGES = [
   '/offline',
   '/privacy',
   '/contact',
+  '/goodbye',
 ];
 
 const SIGNED_IN_PAGES: [SeedUser, string[]][] = [
