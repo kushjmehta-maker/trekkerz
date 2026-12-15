@@ -1,0 +1,64 @@
+# Checks the live site every 30 minutes. If it is down, opens a GitHub issue (which emails the
+# repository owner); when it recovers, closes the issue. The checks also count as database
+# activity, so the free Supabase project does not pause.
+# GitHub disables scheduled workflows after 60 days without commits; re-enable under Actions.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: https://trekkerz.in/api/health
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: 'Site down: trekkerz.in health check failing'
+    steps:
+      - name: Check /api/health (3 attempts)
+        id: check
+        run: |
+          for attempt in 1 2 3; do
+            body=$(curl -sS --max-time 20 -w '\n%{http_code}' "$URL" || true)
+            code=$(echo "$body" | tail -n1)
+            if [ "$code" = "200" ] && echo "$body" | grep -q '"status":"ok"'; then
+              echo "healthy on attempt $attempt: $(echo "$body" | head -n1)"
+              echo "healthy=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "attempt $attempt failed: HTTP $code $(echo "$body" | head -n1 | cut -c1-200)"
+            sleep 20
+          done
+          echo "healthy=false" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the incident issue
+        if: steps.check.outputs.healthy == 'false'
+        run: |
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          note="Health check failed at $(date -u '+%Y-%m-%d %H:%M UTC'): $URL. Run: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$note"
+          else
+            gh issue create --title "$TITLE" --body "$note
+
+          Check Vercel (deployments, logs) and Supabase (project paused? status page). This issue closes itself when the site is healthy again."
+          fi
+          exit 1
+
+      - name: Close the incident issue after recovery
+        if: steps.check.outputs.healthy == 'true'
+        run: |
+          for n in $(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Healthy again at $(date -u '+%Y-%m-%d %H:%M UTC')."
+          done

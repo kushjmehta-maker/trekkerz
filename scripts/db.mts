@@ -1,8 +1,9 @@
 // Database tasks against the Supabase project in SUPABASE_DB_URL.
-// Usage: node --env-file=.env.local scripts/db.mts <migrate|catalog|seed|advisors|types|query "<sql>">
+// Usage: node --env-file=.env.local scripts/db.mts <migrate|catalog|seed|backup|advisors|types|query "<sql>">
 // A SUPABASE_DB_URL already set in the shell wins over .env.local, e.g. to target production.
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -57,6 +58,35 @@ switch (task) {
     node('supabase/seed/upload-files.mts');
     break;
   }
+  case 'backup': {
+    // A JSON snapshot of every table (the schema is in supabase/migrations), plus the list of
+    // stored files. It contains personal data, so it is written outside the repository and
+    // readable only by you. Supabase Pro adds daily backups with point-in-time recovery.
+    const query = (sql: string) => {
+      const out = supabase(['db', 'query', '--yes', '--output-format', 'json', sql], true);
+      return JSON.parse(out.slice(out.indexOf('{'))).rows as Array<Record<string, unknown>>;
+    };
+    const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}-utc`;
+    const dir = resolve(homedir(), 'trekkerz-backups', stamp);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const tables = query(
+      "select table_schema || '.' || table_name as t from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public', 'private') order by 1",
+    ).map((row) => String(row.t));
+    const extra: Record<string, string> = {
+      'auth.users': 'select id, email, created_at, last_sign_in_at, raw_user_meta_data from auth.users',
+      'storage.objects': 'select bucket_id, name, owner, created_at, metadata from storage.objects',
+    };
+    let total = 0;
+    for (const [name, sql] of [...tables.map((t) => [t, `select * from ${t}`]), ...Object.entries(extra)]) {
+      const rows = query(`select coalesce(json_agg(x), '[]'::json) as data from (${sql}) x`)[0].data as unknown[];
+      const file = resolve(dir, `${name}.json`);
+      writeFileSync(file, JSON.stringify(rows, null, 1));
+      chmodSync(file, 0o600);
+      total += rows.length;
+    }
+    console.log(`Backed up ${tables.length + Object.keys(extra).length} tables (${total} rows) to ${dir}`);
+    break;
+  }
   case 'advisors':
     supabase(['db', 'advisors', '--type', 'all', '--level', 'warn']);
     break;
@@ -76,6 +106,6 @@ switch (task) {
     break;
   }
   default:
-    console.error('Usage: scripts/db.mts <migrate|catalog|seed|advisors|types|query>');
+    console.error('Usage: scripts/db.mts <migrate|catalog|seed|backup|advisors|types|query>');
     process.exit(1);
 }

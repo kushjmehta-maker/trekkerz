@@ -105,6 +105,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run db:migrate` | Apply new files in `supabase/migrations` |
 | `npm run db:catalog` | Load the reference content (regions, the 12 trek pages, gear catalogue) into an **empty** database, published, and mark it as production. For production; refuses to run once regions or treks exist. |
 | `npm run db:seed` | Build `supabase/seed.sql`, apply it, and upload sample GPX and evidence files. **Development only**: it creates test users with a known password and enables test payments. It refuses to run on a database marked as production. |
+| `npm run db:backup` | Save a JSON snapshot of every table and the list of stored files to `~/trekkerz-backups/<time>-utc/` (outside the repo, readable only by you; contains personal data). The schema itself is in `supabase/migrations`. |
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
@@ -294,6 +295,8 @@ the page needs in the browser's Cache Storage. `/offline` lists saved treks and 
 | `npm run test:db` | 37 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded database |
 | `npm run test:e2e` | Playwright on a Pixel 7 viewport: the five definition-of-done flows, and an axe accessibility scan (WCAG 2.1 AA; fails on serious or critical issues) of public, member, operator and admin pages | a seeded database and `DEV_LOGIN_ENABLED=true` |
 
+**On GitHub:** the CI workflow (`.github/workflows/ci.yml`) runs `npm run check` on every push and pull request. The database and end-to-end suites need a seeded development database, so they run locally.
+
 The end-to-end tests start `npm run dev` (or reuse one already running on port 3000), sign in with
 the development test users, and undo their changes when they finish, so they can be re-run. The
 first time, install the browser with `npx playwright install chromium`.
@@ -474,8 +477,9 @@ key. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
 
 **Operations**
 
-- [ ] Uptime monitor on `/api/health`; Vercel and Supabase usage alerts on.
-- [ ] Backups: Supabase Pro daily backups (consider point-in-time recovery once bookings are flowing).
+- [x] Uptime monitor: `.github/workflows/uptime.yml` checks `/api/health` every 30 minutes, opens a GitHub issue (emailing the owner) when it fails three times in a row, and closes it on recovery. It also keeps the free Supabase project from pausing. GitHub disables scheduled workflows after 60 days without commits; re-enable them under **Actions**.
+- [ ] Vercel and Supabase usage alerts on.
+- [ ] Backups: `npm run db:backup` saves a snapshot locally (run it before risky changes). Move to Supabase Pro for daily backups once real bookings are flowing (consider point-in-time recovery).
 - [ ] Error monitoring: Vercel runtime logs to start with; add Sentry or similar when traffic grows.
 - [ ] A periodic clean-up of abandoned evidence and GPX uploads (files chosen but never submitted). They are private and harmless, but they use storage.
 - [ ] Re-run Lighthouse and `npm run test:e2e` before each significant release.
