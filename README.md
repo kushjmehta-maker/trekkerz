@@ -461,7 +461,7 @@ activation.
 **Accounts and keys**
 
 - [ ] Supabase production project (Pro plan, Mumbai), migrated with `db:migrate` and loaded with `db:catalog`; advisors clean; `select * from cron.job` shows `release-expired-holds`.
-- [ ] Supabase Auth: site URL, redirect URLs, email templates, custom SMTP; Google provider if used.
+- [x] Supabase Auth: site URL and redirect URLs on `https://trekkerz.in`, email templates, custom SMTP through Resend (`noreply@trekkerz.in`). Google sign-in is not set up yet.
 - [x] Resend: `trekkerz.in` verified (Tokyo region; DKIM, SPF and DMARC records on Vercel DNS; tracking off); sending-only keys for Supabase SMTP and Vercel (`RESEND_API_KEY`, `EMAIL_FROM=Trekkerz <bookings@trekkerz.in>`).
 - [ ] Razorpay: business account, KYC and website check done, test-mode webhook verified, then live keys and live webhook.
 - [ ] Vercel: Pro plan, environment variables as above, Function region, custom domain on HTTPS.
