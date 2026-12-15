@@ -13,6 +13,7 @@ const NAV: Array<{ href: string; label: MessageKey; area: AdminArea }> = [
   { href: '/admin/certifications', label: 'review.navCertificates', area: 'staff' },
   { href: '/admin/reports', label: 'admin.nav.reports', area: 'staff' },
   { href: '/admin/operators', label: 'admin.nav.operators', area: 'staff' },
+  { href: '/admin/partners', label: 'admin.nav.partners', area: 'staff' },
   { href: '/admin/users', label: 'admin.nav.users', area: 'admin' },
 ];
 

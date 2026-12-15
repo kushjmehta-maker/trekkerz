@@ -99,6 +99,7 @@ export function OperatorProfileForm({
           name="licenceInfo"
           rows={2}
           maxLength={1000}
+          required
           defaultValue={value('licenceInfo')}
           aria-invalid={Boolean(errors.licenceInfo)}
           aria-describedby={describedBy('licenceInfo', 'op-licenceInfo-hint')}

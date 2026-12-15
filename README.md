@@ -128,7 +128,8 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/account` (bottom) | Delete your account (type DELETE to confirm); afterwards `/goodbye` |
 | `/admin` | Moderation overview: queue counts and metrics (sign-ups, bookings, GMV, commission, verified reviews, gear clicks) |
 | `/admin/reports` | Content reports: resolve, dismiss, or remove the reported content |
-| `/admin/operators` | Approve listing, verify licences, Sponsored label, commission (admins), bookings needing refunds |
+| `/admin/operators` | Approve listing; open each company's documents, tick the verification checklist with notes, then verify; Sponsored label, commission (admins), bookings needing refunds |
+| `/admin/partners` | Gear shop applications (approve with checks and a map location, or reject with a reason), and add, edit or hide gear partners |
 | `/admin/users` | Admins: search users, set tiers (invite Trail Experts), grant or remove staff roles |
 | `/admin/revisions`, `/admin/revisions/[id]`, `/admin/drafts/[id]` | Trail experts and moderators: review edits as a field-by-field diff, and publish or reject new pages |
 | `/admin/logs`, `/admin/certifications` | Moderators: verify trek logs and certificates, with signed links to private evidence |
@@ -138,8 +139,11 @@ To change the schema, add a migration (`npx supabase migration new <name>`), the
 | `/operators`, `/operators/[slug]` | Listed operators: full safety disclosure ("Not disclosed" for gaps), departures, verified rating, reviews |
 | `/operators/[slug]/review` | Review an operator from one of your logged treks |
 | `/treks/[slug]/operators` | Compare table: operators side by side for one trek, ranked by safety disclosure then next departure (never by payment) |
-| `/operator`, `/operator/register` | Operator dashboard: your operators, and self-service registration (reviewed by staff before listing) |
-| `/operator/[id]`, `/operator/[id]/safety`, `/operator/[id]/batches` | Company profile, safety disclosure form, and batch management |
+| `/operator`, `/operator/register` | Operator dashboard: your operators, and self-service registration with licence details (reviewed by staff before listing) |
+| `/operator/[id]`, `/operator/[id]/safety`, `/operator/[id]/batches` | Getting-started checklist, company profile, safety disclosure form, and batch management |
+| `/operator/[id]/verification` | Upload verification documents (private), see what is still needed, and request verification |
+| `/list-with-us` | For businesses: what trekking companies and gear shops get, the documents they need, and how verification works |
+| `/partners/apply` | Gear rental shops and stores apply to be listed (sign-in required); shows the status of your applications |
 | `/book/[batchId]` | Book a departure: trekkers, contact and emergency contact, deposit (20%) or full payment |
 | `/account/bookings`, `/account/bookings/[id]` | Your bookings; pay within the 15-minute seat hold, cancel unpaid bookings |
 | `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
@@ -203,14 +207,53 @@ are private and harmless, but a periodic clean-up job is a good idea once usage 
 
 ### Operators
 
-1. A company registers at `/operator/register`. It is **unlisted** until staff approve it and
-   **unverified** until staff check its licence; only verified operators can take bookings.
+1. A company registers at `/operator/register` with its licence or registration details (required).
+   It is **unlisted** until staff approve it and **unverified** until staff check its documents;
+   only verified operators can take bookings. See [Onboarding and verification](#onboarding-and-verification).
 2. The operator fills in the safety disclosure (every blank shows as "Not disclosed" and lowers
    its position) and adds batches. Seats left are derived from bookings by the database.
 3. Trekkers compare operators per trek at `/treks/[slug]/operators`. Ranking ignores sponsorship
    and commission; sponsored operators are labelled.
 4. Reviews count toward the rating only when backed by a completed booking or a moderator-verified
    log naming that operator.
+
+### Onboarding and verification
+
+Send businesses to `/list-with-us`: it explains what they get, the documents needed and the steps.
+
+**Trekking companies**
+
+1. They register (staff get an email at the support address; the company gets its next steps).
+2. On the **Verification** tab they upload documents to a private bucket that only their own admins
+   and staff can read: a state tourism registration certificate, a GST or company/LLP/Udyam
+   registration, and trek leader certificates (insurance and cancellation policy are optional).
+   **Request verification** stays disabled until those three are there, and emails staff once.
+3. At `/admin/operators` staff open each document (10-minute signed links) and tick the
+   checklist, noting what they saw: licence, business identity and trek leaders are required;
+   insurance and track record are optional. Each tick records who checked and when, and the audit
+   log keeps every change.
+4. **Verified** cannot be ticked until the three required checks are saved, and a required check
+   cannot be removed from a verified company. The database enforces both
+   (`supabase/migrations/20261215120000_operator_onboarding.sql`), not just the screen.
+5. Ticking **Listed** or **Verified** emails the company. If it later changes its licence details
+   or name, the badge is removed automatically, the licence and identity checks are cleared, and
+   staff are emailed to check again. Verifying locks the documents on file: the company cannot delete
+   them, even after losing the badge (staff can).
+
+What to check: the certificate name matches the company; the GSTIN is active at
+[gst.gov.in](https://services.gst.gov.in/services/searchtp) (or the company at mca.gov.in);
+leaders hold a BMC/AMC (NIM, HMI, ABVIMAS or JIM&WS) and first-aid training (WFR or WAFA).
+Ministry of Tourism approval or ATOAI membership is a bonus, not a requirement.
+
+**Gear shops**
+
+1. They apply at `/partners/apply` (one pending application at a time); staff and the applicant
+   get emails. Contact details stay private to the applicant and staff.
+2. At `/admin/partners` staff approve with the registration and shop checks ticked (required) and,
+   for rental shops, a latitude and longitude so the shop appears within 50 km of trek starts. The
+   partner is published and the applicant emailed. Rejecting emails the reason.
+3. Partners can be edited or hidden later; hidden partners keep their click history but disappear
+   from trek pages and their links stop redirecting.
 
 ### Booking and payments
 
@@ -442,16 +485,10 @@ activation.
    ```
 
    From then on, grant moderator roles and Trail Expert tiers at `/admin/users`.
-3. Operators register at `/operator/register`; approve and verify them at `/admin/operators` after
-   checking their licence. Only verified operators can take bookings.
-4. Gear partners have no admin screen yet; add them in the SQL editor:
-
-   ```sql
-   insert into public.gear_partners (name, city, type, url, affiliate_code, region_id, location)
-   values ('Shop name', 'Manali', 'rental', 'https://shop.example', 'your-affiliate-code',
-           (select id from public.regions where slug = 'himachal-pradesh'),
-           extensions.st_geogfromtext('SRID=4326;POINT(77.1887 32.2432)'));  -- longitude, latitude
-   ```
+3. Operators register at `/operator/register` and upload their documents; approve, check and
+   verify them at `/admin/operators` (see [Onboarding and verification](#onboarding-and-verification)).
+   Only verified operators can take bookings.
+4. Gear shops apply at `/partners/apply`; approve them, or add partners yourself, at `/admin/partners`.
 5. Book a real departure end to end with Razorpay in test mode, and check both emails arrive.
 6. Run Lighthouse against the live site, and submit `https://<your-domain>/sitemap.xml` in Google
    Search Console.
@@ -471,8 +508,9 @@ activation.
 **Content and data**
 
 - [x] Trek pages published (`is_sample = false`) and regional emergency numbers checked against the state disaster management authorities (December 2026). Keep reviewing routes, altitudes, permits, medical help and network notes; trail experts can correct them through **Suggest an edit**. Route lines are approximate and say so on the map.
-- [ ] Real operators registered, licences checked, verified and listed; their safety disclosures filled in.
-- [ ] Real gear partners added with their affiliate codes.
+- [x] Onboarding ready: `/list-with-us` explains it; operators upload documents and request verification; staff verify against a checklist the database enforces; gear shops apply and are approved at `/admin/partners`; every step emails staff and the business.
+- [ ] Real operators registered, documents checked, verified and listed; their safety disclosures filled in.
+- [ ] Real gear partners approved with their map locations and affiliate codes.
 - [ ] Sample GPX tracks are not loaded in production; add real, verified tracks through **Suggest an edit**.
 
 **Legal and business** (take advice; these are not engineering decisions)

@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { MAX_TREKKERS } from '@/lib/booking/pricing';
 import { t } from '@/lib/i18n';
 
-const phone = z
+export const phone = z
   .string()
   .trim()
   .refine((v) => /^\+?[\d\s()-]{7,20}$/.test(v) && v.replace(/\D/g, '').length >= 7 && v.replace(/\D/g, '').length <= 15, t('validation.phone'));
-const personName = z.string().trim().min(2, t('validation.personName')).max(120, t('validation.personName'));
+export const personName = z.string().trim().min(2, t('validation.personName')).max(120, t('validation.personName'));
 
 export const trekkerSchema = z.object({
   name: z.string().trim().min(2, t('validation.trekkerName')).max(80, t('validation.trekkerName')),

@@ -16,6 +16,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/out/[partner
     .from('gear_partners')
     .select('url, affiliate_code')
     .eq('id', partnerId)
+    .eq('active', true)
     .maybeSingle();
   const destination = partner ? outboundUrl(partner.url, partner.affiliate_code) : null;
   if (!destination) return new Response('Not found', { status: 404 });

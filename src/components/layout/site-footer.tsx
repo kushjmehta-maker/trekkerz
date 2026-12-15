@@ -7,6 +7,7 @@ const LINKS = [
   ['/operators', 'nav.operators'],
   ['/next-trek', 'nextTrek.cta'],
   ['/offline', 'offline.title'],
+  ['/list-with-us', 'footer.forBusinesses'],
 ] as const;
 
 export function SiteFooter() {

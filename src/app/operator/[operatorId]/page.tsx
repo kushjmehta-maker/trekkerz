@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import { OperatorFrame, OperatorShell, type ManagedOperator } from '@/components/operator-dashboard/operator-frame';
 import { OperatorProfileForm } from '@/components/operator-dashboard/operator-profile-form';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
@@ -8,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toSafety } from '@/lib/data/operators';
 import { getRegions } from '@/lib/data/treks';
 import { t } from '@/lib/i18n';
+import { onboardingSteps, type OnboardingStep } from '@/lib/onboarding/rules';
 import { disclosedCount, SAFETY_FIELDS } from '@/lib/operators/disclosure';
 import { createClient } from '@/lib/supabase/server';
 
@@ -28,7 +30,7 @@ export default function OperatorOverviewPage({ params }: PageProps<'/operator/[o
 async function Overview({ operator }: { operator: ManagedOperator }) {
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [details, safety, regions, upcoming, allRegions] = await Promise.all([
+  const [details, safety, regions, upcoming, allRegions, documents] = await Promise.all([
     supabase.from('operators').select('name, description, website, licence_info, contact_email').eq('id', operator.id).single(),
     supabase
       .from('operator_safety')
@@ -43,12 +45,53 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
       .gte('start_date', today)
       .in('status', ['open', 'full']),
     getRegions(),
+    supabase.from('operator_documents').select('kind').eq('operator_id', operator.id),
   ]);
   const disclosed = disclosedCount(toSafety(safety.data));
   const base = `/operator/${operator.id}`;
+  const steps = onboardingSteps({
+    licenceInfo: details.data?.licence_info ?? null,
+    documentKinds: (documents.data ?? []).map((d) => d.kind),
+    safetyDisclosed: disclosed,
+    safetyTotal: SAFETY_FIELDS.length,
+    upcomingDepartures: upcoming.count ?? 0,
+    verificationRequested: Boolean(operator.verification_requested_at),
+    verified: operator.verified,
+  });
+  const stepHref: Record<OnboardingStep, string> = {
+    profile: '#profile',
+    documents: `${base}/verification`,
+    safety: `${base}/safety`,
+    departures: `${base}/batches`,
+    verification: `${base}/verification`,
+  };
 
   return (
     <div className="space-y-6">
+      {operator.verified && operator.listed ? null : (
+        <Card>
+          <CardHeader>
+            <h2 className="font-semibold">{t('gettingStarted.title')}</h2>
+            <CardDescription>{t('gettingStarted.intro')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-2">
+              {steps.map(({ step, done }) => {
+                const Icon = done ? CheckCircle2 : Circle;
+                return (
+                  <li key={step} className="flex items-center gap-2 text-sm">
+                    <Icon className={done ? 'size-4 shrink-0 text-success-foreground' : 'size-4 shrink-0 text-muted-foreground'} aria-hidden="true" />
+                    <span className="sr-only">{done ? t('gettingStarted.done') : t('gettingStarted.todo')}: </span>
+                    <Link href={stepHref[step]} className={done ? 'text-muted-foreground hover:underline' : 'font-medium text-primary underline-offset-4 hover:underline'}>
+                      {t(`gettingStarted.steps.${step}`)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
@@ -75,7 +118,7 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
           </CardContent>
         </Card>
       </div>
-      <Card>
+      <Card id="profile" className="scroll-mt-20">
         <CardHeader>
           <h2 className="font-semibold">{t('operator.profileTitle')}</h2>
         </CardHeader>

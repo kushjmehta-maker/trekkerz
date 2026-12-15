@@ -38,7 +38,7 @@ export const operatorProfileSchema = z.object({
     .trim()
     .transform((v) => (v === '' ? null : v))
     .pipe(z.url({ protocol: /^https?$/, error: t('validation.website') }).max(300, t('validation.website')).nullable()),
-  licenceInfo: optionalText(1000),
+  licenceInfo: z.string().trim().min(5, t('validation.licence')).max(1000, t('validation.textTooLong', { max: 1000 })),
   contactEmail: z.email(t('validation.email')).max(254, t('validation.email')),
   regionIds: z.array(id).min(1, t('validation.regions')).max(20, t('validation.regions')),
 });

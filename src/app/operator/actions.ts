@@ -7,8 +7,10 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { databaseMessage } from '@/lib/data/errors';
 import { profileTag, tags } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
+import { notifyLicenceChanged, notifyOperatorRegistered, notifyVerificationRequested } from '@/lib/onboarding/notify';
 import { createClient } from '@/lib/supabase/server';
 import { formFields } from '@/lib/validation/community';
+import { documentSchema } from '@/lib/validation/onboarding';
 import {
   BATCH_FIELDS,
   batchSchema,
@@ -65,7 +67,7 @@ export async function registerOperator(_prev: OperatorFormState, formData: FormD
     p_name: parsed.data.name,
     p_description: parsed.data.description ?? '',
     p_website: parsed.data.website ?? '',
-    p_licence_info: parsed.data.licenceInfo ?? '',
+    p_licence_info: parsed.data.licenceInfo,
     p_contact_email: parsed.data.contactEmail,
     p_region_ids: parsed.data.regionIds,
   });
@@ -74,7 +76,15 @@ export async function registerOperator(_prev: OperatorFormState, formData: FormD
     return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')), values };
   }
   const { id } = data as { id: string };
-  redirect(`/operator/${id}?registered=1`);
+  await notifyOperatorRegistered({
+    operatorId: id,
+    name: parsed.data.name,
+    licenceInfo: parsed.data.licenceInfo,
+    contactEmail: parsed.data.contactEmail,
+    website: parsed.data.website,
+    registrantEmail: user.email ?? null,
+  });
+  redirect(`/operator/${id}/verification?registered=1`);
 }
 
 export async function updateOperatorProfile(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
@@ -86,6 +96,7 @@ export async function updateOperatorProfile(_prev: OperatorFormState, formData: 
   if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
 
   const { supabase, operator } = ctx;
+  const { data: before } = await supabase.from('operators').select('name, licence_info, verified').eq('id', operator.id).single();
   const { data, error } = await supabase
     .from('operators')
     .update({
@@ -114,6 +125,11 @@ export async function updateOperatorProfile(_prev: OperatorFormState, formData: 
       .from('operator_regions')
       .insert(added.map((region_id) => ({ operator_id: operator.id, region_id })));
     if (regionError) return { status: 'error', message: t('operator.saveFailed'), values };
+  }
+
+  // The database removes the Verified badge when the licence or name changes; tell staff to re-check.
+  if (before?.verified && (before.licence_info !== parsed.data.licenceInfo || before.name !== parsed.data.name)) {
+    await notifyLicenceChanged({ name: parsed.data.name, licenceInfo: parsed.data.licenceInfo, contactEmail: parsed.data.contactEmail });
   }
 
   invalidateOperator(operator.slug);
@@ -235,4 +251,81 @@ export async function markCompletion(_prev: OperatorFormState, formData: FormDat
   invalidateOperator(operator.slug);
   refresh();
   return { status: 'saved', message: t('operatorBookings.marked'), savedAt: Date.now() };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Verification documents
+
+const DOCUMENTS_BUCKET = 'operator-documents';
+
+/**
+ * Records a document the browser has already uploaded to `<operatorId>/<uuid>.<ext>`. The file
+ * must really be there; if saving the record fails, the file is removed again.
+ */
+export async function addOperatorDocument(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
+  const values = formFields(formData, ['operatorId', 'kind', 'path', 'fileName'] as const);
+  const ctx = await managedOperator(formData);
+  const parsed = documentSchema.safeParse(values);
+  if (!ctx || !parsed.success || parsed.data.operatorId !== ctx.operator.id) {
+    return { status: 'error', message: parsed.success ? t('operator.saveFailed') : parsed.error.issues[0]?.message };
+  }
+  const { supabase, operator } = ctx;
+  const [folder, file] = parsed.data.path.split('/');
+  const { data: listing } = await supabase.storage.from(DOCUMENTS_BUCKET).list(folder, { search: file, limit: 1 });
+  if (!listing?.some((object) => object.name === file)) return { status: 'error', message: t('operatorDocs.uploadFailed') };
+
+  const { error } = await supabase.from('operator_documents').insert({
+    operator_id: operator.id,
+    kind: parsed.data.kind,
+    file_path: parsed.data.path,
+    file_name: parsed.data.fileName,
+  });
+  if (error) {
+    await supabase.storage.from(DOCUMENTS_BUCKET).remove([parsed.data.path]);
+    return { status: 'error', message: databaseMessage(error, t('operatorDocs.uploadFailed')) };
+  }
+  refresh();
+  return { status: 'saved', message: t('operatorDocs.uploaded', { name: parsed.data.fileName }), savedAt: Date.now() };
+}
+
+/** Operators can remove documents until they are verified; RLS and storage policies enforce it. */
+export async function removeOperatorDocument(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
+  const ctx = await managedOperator(formData);
+  const documentId = formData.get('documentId');
+  if (!ctx || typeof documentId !== 'string') return { status: 'error', message: t('operator.saveFailed') };
+  const { supabase, operator } = ctx;
+  const { data, error } = await supabase
+    .from('operator_documents')
+    .delete()
+    .eq('id', documentId)
+    .eq('operator_id', operator.id)
+    .select('file_path');
+  if (error || !data?.length) return { status: 'error', message: t('operator.saveFailed') };
+  const { error: storageError } = await supabase.storage.from(DOCUMENTS_BUCKET).remove(data.map((d) => d.file_path));
+  if (storageError) console.error('Document file cleanup failed', { message: storageError.message });
+  refresh();
+  return { status: 'saved', message: t('operatorDocs.removed'), savedAt: Date.now() };
+}
+
+export async function requestVerification(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
+  const ctx = await managedOperator(formData);
+  if (!ctx) return { status: 'error', message: t('operator.saveFailed') };
+  const { supabase, operator } = ctx;
+  const { data, error } = await supabase.rpc('request_operator_verification', { p_operator_id: operator.id });
+  if (error) return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')) };
+
+  if ((data as { new?: boolean } | null)?.new) {
+    const [{ data: details }, { count }] = await Promise.all([
+      supabase.from('operators').select('name, licence_info, contact_email').eq('id', operator.id).single(),
+      supabase.from('operator_documents').select('id', { count: 'exact', head: true }).eq('operator_id', operator.id),
+    ]);
+    await notifyVerificationRequested({
+      name: details?.name ?? operator.slug,
+      licenceInfo: details?.licence_info ?? null,
+      contactEmail: details?.contact_email ?? null,
+      documents: count ?? 0,
+    });
+  }
+  refresh();
+  return { status: 'saved', message: t('operatorDocs.requested'), savedAt: Date.now() };
 }

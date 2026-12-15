@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parsePoint, pointEwkt } from '@/lib/gear/location';
 import { clientIp, isBot, outboundUrl, visitorHash } from '@/lib/gear/outbound';
 
 describe('outbound gear links', () => {
@@ -31,5 +32,18 @@ describe('outbound gear links', () => {
     expect(visitorHash('203.0.113.5', 'UA', '2026-12-13', 'other')).not.toBe(a);
     expect(clientIp(new Headers({ 'x-forwarded-for': '203.0.113.5, 10.0.0.1' }))).toBe('203.0.113.5');
     expect(clientIp(new Headers())).toBe('unknown');
+  });
+});
+
+describe('partner locations', () => {
+  it('reads PostGIS points as PostgREST returns them, and writes EWKT', () => {
+    // SRID=4326;POINT(77.1887 32.2432), as hex EWKB from the database.
+    const point = parsePoint('0101000020E610000055302AA9134C53409031772D211F4040')!;
+    expect(point.lat).toBeCloseTo(32.2432, 6);
+    expect(point.lon).toBeCloseTo(77.1887, 6);
+    expect(parsePoint({ type: 'Point', coordinates: [77.1887, 32.2432] })).toEqual({ lat: 32.2432, lon: 77.1887 });
+    expect(parsePoint('not hex')).toBeNull();
+    expect(parsePoint(null)).toBeNull();
+    expect(pointEwkt({ lat: 32.2432, lon: 77.1887 })).toBe('SRID=4326;POINT(77.1887 32.2432)');
   });
 });

@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { canManageOperator } from '@/lib/auth/roles';
 import { requireUser, type CurrentUser } from '@/lib/auth/session';
+import { formatDate } from '@/lib/format';
 import { t, type MessageKey } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 
@@ -16,12 +17,15 @@ export interface ManagedOperator {
   listed: boolean;
   sponsored: boolean;
   contact_email: string | null;
+  verified_at: string | null;
+  verification_requested_at: string | null;
 }
 
-export type OperatorSection = 'overview' | 'safety' | 'batches' | 'bookings';
+export type OperatorSection = 'overview' | 'verification' | 'safety' | 'batches' | 'bookings';
 
 const NAV: Array<{ section: OperatorSection; suffix: string; label: MessageKey }> = [
   { section: 'overview', suffix: '', label: 'operator.nav.overview' },
+  { section: 'verification', suffix: '/verification', label: 'operator.nav.verification' },
   { section: 'safety', suffix: '/safety', label: 'operator.nav.safety' },
   { section: 'batches', suffix: '/batches', label: 'operator.nav.batches' },
   { section: 'bookings', suffix: '/bookings', label: 'operator.nav.bookings' },
@@ -52,7 +56,7 @@ export async function OperatorFrame({
   const supabase = await createClient();
   const { data: operator } = await supabase
     .from('operators')
-    .select('id, slug, name, verified, listed, sponsored, contact_email')
+    .select('id, slug, name, verified, listed, sponsored, contact_email, verified_at, verification_requested_at')
     .eq('id', operatorId)
     .maybeSingle();
   if (!operator) return <AccessDenied roleLabel={t('roles.operator_admin')} />;
@@ -89,7 +93,12 @@ export async function OperatorFrame({
         ) : !operator.verified ? (
           <Alert>
             <AlertDescription>
-              {t('operator.pendingVerification', { email: operator.contact_email ?? user.email ?? '' })}
+              {operator.verification_requested_at
+                ? t('operator.verificationRequested', {
+                    date: formatDate(operator.verification_requested_at),
+                    email: operator.contact_email ?? user.email ?? '',
+                  })
+                : t('operator.pendingVerification', { email: operator.contact_email ?? user.email ?? '' })}
             </AlertDescription>
           </Alert>
         ) : null}

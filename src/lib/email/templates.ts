@@ -78,3 +78,16 @@ export function operatorBookingEmail(data: BookingEmailData) {
   );
   return { subject: t('emails.operatorSubject', { trek: data.trekName }), text, html, replyTo: data.contactEmail ?? undefined };
 }
+
+/** A plain notice: a title, optional label/value rows, paragraphs and one link. */
+export function noticeEmail(input: {
+  subject: string;
+  title: string;
+  rows?: Array<[string, string]>;
+  paragraphs: string[];
+  link?: { href: string; label: string };
+  replyTo?: string;
+}) {
+  const { text, html } = render(input.title, input.rows ?? [], input.paragraphs, input.link);
+  return { subject: input.subject, text, html, replyTo: input.replyTo };
+}

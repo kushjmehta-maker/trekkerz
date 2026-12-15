@@ -72,11 +72,11 @@ describe('operator validation', () => {
       name: ' Himalayan Steps ',
       description: '',
       website: 'https://example.com',
-      licenceInfo: '',
+      licenceInfo: ' Reg. no. 1234, Uttarakhand Tourism Development Board ',
       contactEmail: 'ops@example.com',
       regionIds: [REGION],
     });
-    expect(ok).toMatchObject({ name: 'Himalayan Steps', description: null, licenceInfo: null });
+    expect(ok).toMatchObject({ name: 'Himalayan Steps', description: null, licenceInfo: 'Reg. no. 1234, Uttarakhand Tourism Development Board' });
     const bad = operatorProfileSchema.safeParse({
       name: 'X',
       description: '',
@@ -85,7 +85,7 @@ describe('operator validation', () => {
       contactEmail: 'nope',
       regionIds: [],
     });
-    expect(bad.error?.issues.map((i) => i.path[0])).toEqual(['name', 'website', 'contactEmail', 'regionIds']);
+    expect(bad.error?.issues.map((i) => i.path[0])).toEqual(['name', 'website', 'licenceInfo', 'contactEmail', 'regionIds']);
   });
 
   it('maps tri-state safety answers to true, false or null', () => {

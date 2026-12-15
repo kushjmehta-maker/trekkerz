@@ -201,16 +201,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"gear_partners": {
+                },"gear_partner_applications": {
                   Row: {
-                    "affiliate_code": string | null,"city": string,"created_at": string,"id": string,"is_sample": boolean,"location": unknown,"name": string,"region_id": string | null,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at": string,"url": string
+                    "checks": (string)[],"city": string,"contact_email": string,"contact_name": string,"contact_phone": string,"created_at": string,"description": string | null,"id": string,"maps_url": string | null,"name": string,"partner_id": string | null,"region_id": string | null,"registration_info": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at": string,"user_id": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "affiliate_code"?: string | null,"city": string,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"location"?: unknown,"name": string,"region_id"?: string | null,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"url": string
+                    "checks"?: (string)[],"city": string,"contact_email": string,"contact_name": string,"contact_phone": string,"created_at"?: string,"description"?: string | null,"id"?: string,"maps_url"?: string | null,"name": string,"partner_id"?: string | null,"region_id"?: string | null,"registration_info": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"user_id"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "affiliate_code"?: string | null,"city"?: string,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"location"?: unknown,"name"?: string,"region_id"?: string | null,"type"?: Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"url"?: string
+                    "checks"?: (string)[],"city"?: string,"contact_email"?: string,"contact_name"?: string,"contact_phone"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"maps_url"?: string | null,"name"?: string,"partner_id"?: string | null,"region_id"?: string | null,"registration_info"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"type"?: Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"user_id"?: string | null,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gear_partner_applications_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "gear_partners"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gear_partner_applications_region_id_fkey"
+      columns: ["region_id"]
+isOneToOne: false
+      referencedRelation: "regions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"gear_partners": {
+                  Row: {
+                    "active": boolean,"affiliate_code": string | null,"city": string,"created_at": string,"id": string,"is_sample": boolean,"location": unknown,"name": string,"region_id": string | null,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"affiliate_code"?: string | null,"city": string,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"location"?: unknown,"name": string,"region_id"?: string | null,"type": Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "active"?: boolean,"affiliate_code"?: string | null,"city"?: string,"created_at"?: string,"id"?: string,"is_sample"?: boolean,"location"?: unknown,"name"?: string,"region_id"?: string | null,"type"?: Database["public"]['Enums']["gear_partner_type"],"updated_at"?: string,"url"?: string
                   }
                   Relationships: [
                     {
@@ -273,6 +299,26 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"operator_documents": {
+                  Row: {
+                    "created_at": string,"file_name": string,"file_path": string,"id": string,"kind": string,"locked": boolean,"operator_id": string,"uploaded_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"file_name": string,"file_path": string,"id"?: string,"kind": string,"locked"?: boolean,"operator_id": string,"uploaded_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"file_name"?: string,"file_path"?: string,"id"?: string,"kind"?: string,"locked"?: boolean,"operator_id"?: string,"uploaded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_documents_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operators"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"operator_regions": {
                   Row: {
                     "operator_id": string,"region_id": string
@@ -319,16 +365,36 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"operators": {
+                },"operator_verification_checks": {
                   Row: {
-                    "commission_bps": number,"contact_email": string | null,"created_at": string,"description": string | null,"id": string,"is_sample": boolean,"licence_info": string | null,"listed": boolean,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"updated_at": string,"verified": boolean,"website": string | null
+                    "check_key": string,"checked_at": string,"checked_by": string | null,"note": string | null,"operator_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
+                    "check_key": string,"checked_at"?: string,"checked_by"?: string | null,"note"?: string | null,"operator_id": string
                   }
                   Update: {
-                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"updated_at"?: string,"verified"?: boolean,"website"?: string | null
+                    "check_key"?: string,"checked_at"?: string,"checked_by"?: string | null,"note"?: string | null,"operator_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_verification_checks_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operators"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"operators": {
+                  Row: {
+                    "commission_bps": number,"contact_email": string | null,"created_at": string,"description": string | null,"id": string,"is_sample": boolean,"licence_info": string | null,"listed": boolean,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"updated_at": string,"verification_requested_at": string | null,"verified": boolean,"verified_at": string | null,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
+                  }
+                  Update: {
+                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -684,6 +750,9 @@ isOneToOne: false
             "admin_metrics":
 { Args: { "p_days"?: number }; Returns: Json
                            },
+"approve_gear_partner_application":
+{ Args: { "p_affiliate_code": string,"p_application_id": string,"p_checks": (string)[],"p_city": string,"p_lat": number,"p_lon": number,"p_name": string,"p_note": string,"p_region_id": string,"p_type": Database["public"]['Enums']["gear_partner_type"],"p_url": string }; Returns: string
+                           },
 "attach_payment_order":
 { Args: { "p_booking_id": string,"p_order_id": string,"p_provider": string }; Returns: undefined
                            },
@@ -723,6 +792,9 @@ isOneToOne: false
                            },
 "release_expired_holds":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"request_operator_verification":
+{ Args: { "p_operator_id": string }; Returns: Json
                            },
 "review_revision":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_revision_id": string }; Returns: Database["public"]['Enums']["revision_status"]

@@ -32,9 +32,9 @@ interface Metrics {
   test_bookings: number;
   reviews: { verified: number; total: number };
   logs: { verified: number; total: number };
-  operators: { listed: number; verified: number; awaiting: number };
+  operators: { listed: number; verified: number; awaiting: number; verification_requested: number };
   gear_clicks: { total: number; recent: number };
-  queues: { revisions: number; drafts: number; logs: number; certifications: number; reports: number };
+  queues: { revisions: number; drafts: number; logs: number; certifications: number; reports: number; partner_applications: number };
 }
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -60,6 +60,8 @@ async function Overview() {
     ['admin.pendingCerts', m.queues.certifications, '/admin/certifications'],
     ['admin.openReports', m.queues.reports, '/admin/reports'],
     ['admin.awaitingOperators', m.operators.awaiting, '/admin/operators'],
+    ['admin.awaitingVerification', m.operators.verification_requested, '/admin/operators'],
+    ['admin.partnerApplications', m.queues.partner_applications, '/admin/partners'],
     ['admin.needsAttention', m.bookings.needs_attention, '/admin/operators#attention'],
   ];
 

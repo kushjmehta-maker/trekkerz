@@ -15,12 +15,22 @@ const PUBLIC_PAGES = [
   '/privacy',
   '/contact',
   '/goodbye',
+  '/list-with-us',
 ];
 
 const SIGNED_IN_PAGES: [SeedUser, string[]][] = [
-  ['member', ['/account', '/account/logbook', '/account/bookings', '/contribute/new']],
-  ['operator', ['/operator', '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/safety', '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/batches', '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/bookings']],
-  ['admin', ['/admin', '/admin/reports', '/admin/operators', '/admin/users']],
+  ['member', ['/account', '/account/logbook', '/account/bookings', '/contribute/new', '/partners/apply']],
+  [
+    'operator',
+    [
+      '/operator',
+      '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/verification',
+      '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/safety',
+      '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/batches',
+      '/operator/aa8ead8b-187f-4bae-8145-8ebf4d68a63f/bookings',
+    ],
+  ],
+  ['admin', ['/admin', '/admin/reports', '/admin/operators', '/admin/partners', '/admin/users']],
 ];
 
 async function expectNoSeriousViolations(page: Page) {
