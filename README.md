@@ -6,7 +6,7 @@ data, verified trekker logbooks and reviews. The launch region is the Indian Him
 - Product brief: [mvp-master-prompt.md](./mvp-master-prompt.md) and [Trekkerz-business-plan.md](./Trekkerz-business-plan.md)
 - Architecture, data model and milestones: [PLAN.md](./PLAN.md)
 
-**Status:** all ten MVP milestones are built and tested (see [PLAN.md](./PLAN.md)). The live site runs on a production database with the 12 published trek pages (emergency numbers checked against the state disaster management authorities in December 2026). In development, the seed flags treks as **sample data**, and its operators, users and bookings are fictional. To launch, follow [Deployment](#deployment) and the [Production checklist](#production-checklist).
+**Status:** all ten MVP milestones are built and tested (see [PLAN.md](./PLAN.md)). The live site, **https://trekkerz.in** (DNS on Vercel; `trekkerz-flame.vercel.app` and `www` redirect to it), runs on a production database with the 12 published trek pages (emergency numbers checked against the state disaster management authorities in December 2026). In development, the seed flags treks as **sample data**, and its operators, users and bookings are fictional. To launch, follow [Deployment](#deployment) and the [Production checklist](#production-checklist).
 
 ## Stack
 
