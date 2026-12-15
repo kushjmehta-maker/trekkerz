@@ -28,7 +28,15 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]/oper
     title,
     description,
     alternates: { canonical: `/treks/${trek.slug}/operators` },
-    openGraph: { type: 'website', title, description, url: `/treks/${trek.slug}/operators`, siteName: t('app.name') },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url: `/treks/${trek.slug}/operators`,
+      siteName: t('app.name'),
+      // Share images are not inherited once a page sets its own openGraph, so reuse the trek's card.
+      images: [{ url: `/treks/${trek.slug}/opengraph-image`, width: 1200, height: 630, alt: t('share.trekAlt') }],
+    },
     robots: isIndexable(trek) ? undefined : { index: false, follow: true },
   };
 }

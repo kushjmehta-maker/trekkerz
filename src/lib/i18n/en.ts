@@ -113,6 +113,20 @@ export const en = {
     emergency:
       'Trekkerz is not an emergency service. Call 112, India’s emergency number, and tell your trek leader. Each trek page lists the emergency numbers for its region.',
   },
+  share: {
+    siteSubtitle: 'Multi-day treks in Uttarakhand and Himachal: safety, operators and verified reviews.',
+    trekAlt: 'Trek summary card from Trekkerz',
+    trekSubtitle: 'Multi-day trek in {region}',
+    upTo: 'Up to {altitude}',
+    operatorAlt: 'Trek operator card from Trekkerz',
+    compareAlt: 'Trek comparison card from Trekkerz',
+    compareSubtitle: 'Side by side: difficulty, altitude, days, season and price',
+    operatorSubtitle: 'Trek operator in {regions}',
+    operatorSubtitleNoRegion: 'Trek operator',
+    verifiedOperator: 'Verified operator',
+    disclosure: 'Safety disclosed: {count} of {total}',
+    rating: '{rating} out of 5 ({count} verified)',
+  },
   goodbye: {
     title: 'Your account has been deleted',
     body: 'Your profile, logbook and uploads are gone. You can still browse treks without an account, and you are welcome back any time.',

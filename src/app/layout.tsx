@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   title: { default: `${t('app.name')}: ${t('app.tagline')}`, template: `%s | ${t('app.name')}` },
   description: t('app.description'),
   applicationName: t('app.name'),
+  openGraph: { type: 'website', siteName: t('app.name') },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

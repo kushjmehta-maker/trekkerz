@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]'>): 
     description: trek.summary,
     alternates: { canonical: url },
     openGraph: { type: 'article', title, description: trek.summary, url, siteName: t('app.name') },
-    twitter: { card: 'summary', title, description: trek.summary },
+    twitter: { card: 'summary_large_image', title, description: trek.summary },
     robots: isIndexable(trek) ? undefined : { index: false, follow: true },
   };
 }
