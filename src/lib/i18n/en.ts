@@ -108,7 +108,7 @@ export const en = {
     supportNote: 'For questions about a specific departure, the operator can usually help fastest; their contact details are in your booking confirmation.',
     privacy: 'Privacy requests',
     grievance: 'Grievance officer',
-    office: 'Registered office',
+    office: 'Business address',
     emergencyTitle: 'In an emergency on a trek',
     emergency:
       'Trekkerz is not an emergency service. Call 112, India’s emergency number, and tell your trek leader. Each trek page lists the emergency numbers for its region.',

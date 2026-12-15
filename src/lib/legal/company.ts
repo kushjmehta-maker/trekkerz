@@ -3,17 +3,17 @@
  * "[...]" placeholder before launch; until then those pages show a "draft" notice.
  */
 export const company = {
-  legalName: '[Registered company name]',
-  address: '[Registered office address, India]',
+  legalName: 'Kush Mehta',
+  address: '8242, Tower-8, Prestige High Fields, ISB Road, Financial District, Hyderabad, Telangana 500032, India',
   supportEmail: 'support@trekkerz.in',
   privacyEmail: 'privacy@trekkerz.in',
-  grievanceOfficer: '[Grievance officer name]',
+  grievanceOfficer: 'Kush Mehta',
   grievanceEmail: 'grievance@trekkerz.in',
-  jurisdiction: '[City]',
+  jurisdiction: 'Hyderabad',
   // Working days within which an approved refund is sent to Razorpay.
   refundProcessingDays: 7,
   // ISO date of the last change to the policies.
-  policiesUpdated: '2026-12-13',
+  policiesUpdated: '2026-12-15',
 };
 
 export type Company = typeof company;
