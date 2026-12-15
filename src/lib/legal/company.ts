@@ -5,10 +5,10 @@
 export const company = {
   legalName: '[Registered company name]',
   address: '[Registered office address, India]',
-  supportEmail: '[support@your-domain]',
-  privacyEmail: '[privacy@your-domain]',
+  supportEmail: 'support@trekkerz.in',
+  privacyEmail: 'privacy@trekkerz.in',
   grievanceOfficer: '[Grievance officer name]',
-  grievanceEmail: '[grievance@your-domain]',
+  grievanceEmail: 'grievance@trekkerz.in',
   jurisdiction: '[City]',
   // Working days within which an approved refund is sent to Razorpay.
   refundProcessingDays: 7,

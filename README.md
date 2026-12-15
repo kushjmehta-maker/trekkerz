@@ -477,7 +477,7 @@ activation.
 
 **Legal and business** (take advice; these are not engineering decisions)
 
-- [ ] Fill in `src/lib/legal/company.ts` (registered name, address, support, privacy and grievance contacts, jurisdiction). The legal pages show a "Draft" notice until every placeholder is replaced.
+- [ ] Fill in `src/lib/legal/company.ts`: registered name, address, grievance officer and jurisdiction. The support, privacy and grievance emails are done (`@trekkerz.in`, forwarded by ImprovMX). The legal pages show a "Draft" notice until every placeholder is replaced.
 - [ ] Have a lawyer review the Terms, Privacy and Cancellation and refund pages (`src/lib/legal/content.ts`), including DPDP Act 2023 compliance and the 18+ age limit.
 - [ ] Agree written contracts with operators: commission (default 10%), cancellation terms, how and when you pay them their share. Payments land in your Razorpay account and payouts are manual today; consider Razorpay Route for automatic split settlements.
 - [ ] Ask a chartered accountant about GST on commission, GST TCS and income-tax TDS (section 194-O) obligations for e-commerce operators, and invoicing.
