@@ -376,9 +376,17 @@ activation.
 
 ### 2. Resend (email)
 
-Add your domain at resend.com and create the DNS records it shows (SPF and DKIM). Create an API
-key. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
-`Trekkerz <bookings@your-domain>`); Supabase Auth uses the same domain through SMTP (step 1.5).
+1. Add your domain at resend.com in the region nearest your users (`ap-northeast-1`, Tokyo, for
+   India) and create the DNS records it shows: DKIM (`resend._domainkey`) and the SPF/bounce records
+   on the `send` subdomain. Add a DMARC record too (`_dmarc` TXT `v=DMARC1; p=none;`); Gmail and
+   Yahoo expect one.
+2. Keep **click and open tracking off**: click tracking rewrites links, including sign-in links.
+3. Create one **Sending access** API key per consumer, limited to the domain: one for Supabase SMTP
+   (step 1.5) and one for Vercel. Revoking one then leaves the other working. Delete any full-access
+   key you used for setup.
+4. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
+   `Trekkerz <bookings@your-domain>`). Supabase Auth sends sign-in codes from the same domain through
+   SMTP (for example `noreply@your-domain`).
 
 ### 3. Razorpay
 
@@ -454,7 +462,7 @@ key. Booking emails use `RESEND_API_KEY` and `EMAIL_FROM` (for example
 
 - [ ] Supabase production project (Pro plan, Mumbai), migrated with `db:migrate` and loaded with `db:catalog`; advisors clean; `select * from cron.job` shows `release-expired-holds`.
 - [ ] Supabase Auth: site URL, redirect URLs, email templates, custom SMTP; Google provider if used.
-- [ ] Resend: domain verified, API key created.
+- [x] Resend: `trekkerz.in` verified (Tokyo region; DKIM, SPF and DMARC records on Vercel DNS; tracking off); sending-only keys for Supabase SMTP and Vercel (`RESEND_API_KEY`, `EMAIL_FROM=Trekkerz <bookings@trekkerz.in>`).
 - [ ] Razorpay: business account, KYC and website check done, test-mode webhook verified, then live keys and live webhook.
 - [ ] Vercel: Pro plan, environment variables as above, Function region, custom domain on HTTPS.
 - [ ] `DEV_LOGIN_ENABLED` and `SEED_USER_PASSWORD` are not set in Vercel, and `db:seed` was never run on production.
