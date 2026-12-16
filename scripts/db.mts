@@ -1,6 +1,8 @@
 // Database tasks against the Supabase project in SUPABASE_DB_URL.
 // Usage: node --env-file=.env.local scripts/db.mts <migrate|catalog|seed|backup|advisors|types|query "<sql>">
-// A SUPABASE_DB_URL already set in the shell wins over .env.local, e.g. to target production.
+// `npm run db:<task>` targets the development project in .env.local. `npm run db:prod -- <task>`
+// reads .env.prod.local instead (owner only; Next.js never loads that file). A SUPABASE_DB_URL
+// already set in the shell wins over both files.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
