@@ -478,11 +478,21 @@ describe('operator onboarding and batches', () => {
   const ridgeline = seedId('operator:ridgeline-trek-co');
 
   it('lets anyone register an operator that stays unlisted until staff approve it', async () => {
+    const withoutLicence = await clients.member.rpc('register_operator', {
+      p_name: 'RLS Test Treks',
+      p_description: '',
+      p_website: 'https://example.com',
+      p_licence_info: ' ',
+      p_contact_email: 'rls@example.com',
+      p_region_ids: [seedId('region:uttarakhand')],
+    });
+    expect(withoutLicence.error?.code).toBe('22023');
+
     const registered = await clients.member.rpc('register_operator', {
       p_name: 'RLS Test Treks',
       p_description: '',
       p_website: 'https://example.com',
-      p_licence_info: '',
+      p_licence_info: 'Reg. no. RLS-1, Uttarakhand Tourism Development Board',
       p_contact_email: 'rls@example.com',
       p_region_ids: [seedId('region:uttarakhand')],
     });
@@ -498,7 +508,7 @@ describe('operator onboarding and batches', () => {
         p_name: 'RLS Second',
         p_description: '',
         p_website: '',
-        p_licence_info: '',
+        p_licence_info: 'Reg. no. RLS-2, Uttarakhand Tourism Development Board',
         p_contact_email: 'rls@example.com',
         p_region_ids: [seedId('region:uttarakhand')],
       });
