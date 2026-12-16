@@ -1,0 +1,4 @@
+# The owner is asked to review every pull request; database migrations always need the owner.
+* @kushjmehta-maker
+/supabase/ @kushjmehta-maker
+/.github/ @kushjmehta-maker

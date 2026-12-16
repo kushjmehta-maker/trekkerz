@@ -1,0 +1,63 @@
+# Applies new database migrations after they merge to main: first to the development project,
+# then to production once the owner approves the run (the `production` environment requires a
+# reviewer). Each environment holds its own SUPABASE_DB_URL secret. CI has already applied the
+# same migrations to a throwaway database and run the tests before the merge.
+name: Deploy database
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-database
+  cancel-in-progress: false
+
+jobs:
+  development:
+    name: Development database
+    runs-on: ubuntu-latest
+    environment: development
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::No development database configured (environment secret SUPABASE_DB_URL); skipping."
+            exit 0
+          fi
+          node scripts/db.mts migrate
+
+  production:
+    name: Production database
+    needs: development
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node scripts/db.mts migrate
+      - name: Security and performance advisors
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node scripts/db.mts advisors

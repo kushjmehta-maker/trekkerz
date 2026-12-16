@@ -1,11 +1,18 @@
-# Type check, lint and unit tests on every push and pull request. The database (RLS) and
-# Playwright suites need a seeded development database, so they run locally (see README).
+# Runs on every pull request and on main. Branch protection requires both jobs to pass before
+# a pull request can merge (see CONTRIBUTING.md).
+#
+# - checks: type check, lint and unit tests.
+# - database: starts a throwaway Supabase in Docker (never the live projects), applies every
+#   migration, loads the seed, runs the database security tests, checks the generated types match
+#   the migrations, and makes a production build against it.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -26,3 +34,54 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  database:
+    name: Database & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Start a throwaway Supabase (migrations apply on start)
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit
+
+      - name: Point the app at it
+        run: |
+          npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            --override-name auth.secret_key=SUPABASE_SECRET_KEY \
+            --override-name db.url=SUPABASE_DB_URL \
+            | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_URL)=' > .env.local
+          {
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000"
+            echo "DEV_LOGIN_ENABLED=true"
+            echo "SEED_USER_PASSWORD=ci-$(openssl rand -hex 12)"
+          } >> .env.local
+          sed -E 's/=.*/=…/' .env.local
+
+      - name: Load the development seed
+        run: npm run db:seed
+
+      - name: Database security tests (RLS, triggers, functions)
+        run: npm run test:db
+
+      - name: Generated types match the migrations
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/lib/supabase/database.types.ts || {
+            echo "::error::src/lib/supabase/database.types.ts is out of date. Run npm run db:types and commit the result."
+            exit 1
+          }
+
+      - name: Production build
+        run: npm run build
+
+      - name: Stop Supabase
+        if: always()
+        run: npx supabase stop --no-backup

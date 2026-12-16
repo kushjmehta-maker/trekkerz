@@ -334,11 +334,22 @@ the page needs in the browser's Cache Storage. `/offline` lists saved treks and 
 
 | Command | What it covers | Needs |
 | --- | --- | --- |
-| `npm run check` | Type check, lint, and 145 unit tests (pricing, ranking, Next Trek scoring, GPX, offline, filters, validation…) | nothing |
-| `npm run test:db` | 37 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded database |
+| `npm run check` | Type check, lint, and 164 unit tests (pricing, ranking, Next Trek scoring, GPX, offline, filters, validation…) | nothing |
+| `npm run test:db` | 37 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded development database (never production) |
 | `npm run test:e2e` | Playwright on a Pixel 7 viewport: the five definition-of-done flows, and an axe accessibility scan (WCAG 2.1 AA; fails on serious or critical issues) of public, member, operator and admin pages | a seeded database and `DEV_LOGIN_ENABLED=true` |
 
-**On GitHub:** the CI workflow (`.github/workflows/ci.yml`) runs `npm run check` on every push and pull request. The database and end-to-end suites need a seeded development database, so they run locally.
+**On GitHub** (see [CONTRIBUTING.md](./CONTRIBUTING.md) for the branch and review workflow):
+
+| Workflow | When | What |
+| --- | --- | --- |
+| **CI** (`ci.yml`) | every pull request and push to `main` | **Checks**: `npm run check`. **Database & build**: starts a throwaway Supabase in Docker, applies every migration, loads the seed, runs `npm run test:db`, checks `database.types.ts` is current, and runs `npm run build`. Both are required to merge. |
+| **Deploy database** (`deploy-database.yml`) | a migration merges to `main` | Applies migrations to the development project, then to production after the owner approves the run (environment `production`). |
+| **End-to-end tests** (`e2e.yml`) | on demand (Actions → Run workflow) | `npm run test:e2e` against a throwaway Supabase and `npm run dev` |
+| **Uptime** (`uptime.yml`) | every 30 minutes (best effort) | Backup health check; UptimeRobot is the main monitor |
+
+`main` is protected by a ruleset: changes arrive through pull requests with both CI checks passing,
+the branch up to date and one approving review; history stays linear (squash merges) and the
+branch cannot be force-pushed or deleted. The repository owner can bypass it in an emergency.
 
 The end-to-end tests start `npm run dev` (or reuse one already running on port 3000), sign in with
 the development test users, and undo their changes when they finish, so they can be re-run. The
