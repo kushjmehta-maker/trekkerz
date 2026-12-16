@@ -301,7 +301,7 @@ export const en = {
     samePrice: 'Upcoming batches for both start at {price}.',
     differentRegions: '{a} is in {aRegion}; {b} is in {bRegion}.',
     viewTrek: 'Read the full {name} guide',
-    operatorsLater: 'Operator-by-operator comparison (batch size, guide ratio, safety kit) arrives in milestone 5.',
+    operatorsFor: 'Compare operators for {name}',
   },
   regionPage: {
     title: 'Treks in {region}',

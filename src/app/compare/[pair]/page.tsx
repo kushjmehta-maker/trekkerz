@@ -137,7 +137,13 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground">{t('compare.operatorsLater')}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {[a, b].map((trek) => (
+            <Link key={trek.id} href={`/treks/${trek.slug}/operators`} className="font-medium text-primary underline-offset-4 hover:underline">
+              {t('compare.operatorsFor', { name: trek.name })}
+            </Link>
+          ))}
+        </p>
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">

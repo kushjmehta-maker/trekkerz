@@ -1,7 +1,7 @@
-# Checks the live site every 30 minutes. If it is down, opens a GitHub issue (which emails the
-# repository owner); when it recovers, closes the issue. The checks also count as database
-# activity, so the free Supabase project does not pause.
-# GitHub disables scheduled workflows after 60 days without commits; re-enable under Actions.
+# Backup uptime check (UptimeRobot is the main monitor, every 5 minutes; see README). Every 30
+# minutes, or on demand, checks the live site; if it is down, opens a GitHub issue (which emails the
+# repository owner) and closes it on recovery. GitHub runs schedules on a best-effort basis and
+# disables them after 60 days without commits; re-enable under Actions.
 name: Uptime
 
 on:

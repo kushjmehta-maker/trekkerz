@@ -523,7 +523,7 @@ activation.
 
 **Operations**
 
-- [x] Uptime monitor: `.github/workflows/uptime.yml` checks `/api/health` every 30 minutes, opens a GitHub issue (emailing the owner) when it fails three times in a row, and closes it on recovery. It also keeps the free Supabase project from pausing. GitHub disables scheduled workflows after 60 days without commits; re-enable them under **Actions**.
+- [x] Uptime monitor: UptimeRobot (free plan) checks `https://trekkerz.in/api/health` every 5 minutes and emails `trekkerz.app@gmail.com` when it goes down and when it recovers; because the endpoint reads the database, it also keeps the free Supabase project from pausing. `.github/workflows/uptime.yml` does the same check on a 30-minute schedule (and on demand under **Actions → Uptime → Run workflow**) and opens a GitHub issue on failure, but GitHub's scheduler has proved unreliable for this repository, so treat it as a backup.
 - [ ] Vercel and Supabase usage alerts on.
 - [ ] Backups: `npm run db:backup` saves a snapshot locally (run it before risky changes). Move to Supabase Pro for daily backups once real bookings are flowing (consider point-in-time recovery).
 - [ ] Error monitoring: Vercel runtime logs to start with; add Sentry or similar when traffic grows.
