@@ -23,6 +23,7 @@
     "db:types": "node --env-file=.env.local scripts/db.mts types",
     "db:advisors": "node --env-file=.env.local scripts/db.mts advisors",
     "db:query": "node --env-file=.env.local scripts/db.mts query",
+    "db:prod": "node --env-file=.env.prod.local scripts/db.mts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

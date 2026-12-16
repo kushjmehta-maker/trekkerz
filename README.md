@@ -27,6 +27,21 @@ npm run db:seed               # sample regions, treks, operators, batches, gear,
 npm run dev                   # http://localhost:3000
 ```
 
+### Environments
+
+| | Development | Production |
+| --- | --- | --- |
+| Supabase project | `trekkerz-dev` (`psxmsrizbuqylhllgmme`, Tokyo) | `Trekkerz` (`pozwaoscippjajevjpvj`, Seoul) |
+| Data | Sample treks, operators, departures and `@trekkerz.test` users from `db:seed`; test payments | Real users and operators only, starting from `db:catalog` |
+| Used by | `npm run dev`, `npm run db:*`, `npm run test:db`, Vercel **preview** deployments | https://trekkerz.in (Vercel **production**) |
+| Local settings | `.env.local` | `.env.prod.local` (owner only; Next.js never loads it), used by `npm run db:prod -- <task>` |
+
+The two databases share their **schema**, never their **data**. The schema lives in
+`supabase/migrations/`: a change is a new migration file, applied to development while you work
+and, after its pull request merges, to production by the **Deploy database** workflow once the
+owner approves it. Rows such as treks, operators, users and bookings are never copied in either
+direction; content edits for the live site are made on https://trekkerz.in itself.
+
 ### Environment variables
 
 | Variable | Where it comes from | Used by |
@@ -35,7 +50,7 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > API Keys | app |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same page (`sb_publishable_...`) | app |
 | `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook |
-| `SUPABASE_DB_URL` | Supabase > Connect > Direct connection. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
+| `SUPABASE_DB_URL` | Supabase > Connect > Direct connection of the **development** project. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
 | `SEED_USER_PASSWORD` | any random string, 8+ characters | seed and dev login |
@@ -109,9 +124,10 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
+| `npm run db:prod -- <task>` | Run a task against **production** using `.env.prod.local` (owner only), e.g. `npm run db:prod -- backup` or `npm run db:prod -- advisors` |
 
-To change the schema, add a migration (`npx supabase migration new <name>`), then run
-`npm run db:migrate && npm run db:types`.
+The `db:*` scripts target the development project in `.env.local`. To change the schema, add a
+migration (`npx supabase migration new <name>`), then run `npm run db:migrate && npm run db:types`.
 
 ## Pages
 
@@ -395,16 +411,19 @@ activation.
 1. Create a new project. Pick the **Mumbai** region, close to Indian users, and the **Pro** plan:
    free projects pause after a week without traffic and have no daily backups.
 2. Apply the schema and load the reference content (regions and their emergency numbers, the 12
-   12 trek pages, the gear catalogue). Use the production direct connection string; a value
-   set in the shell overrides `.env.local`:
+   trek pages, the gear catalogue). Put the production `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_DB_URL` in `.env.prod.local` (ignored by
+   git and never loaded by Next.js), then:
 
    ```bash
-   export SUPABASE_DB_URL='postgresql://postgres:<url-encoded-password>@db.<prod-ref>.supabase.co:5432/postgres'
-   npm run db:migrate      # all migrations, including the pg_cron job that releases seat holds
-   npm run db:catalog      # reference content only: no users, operators, departures or test settings
-   npm run db:advisors     # expect "No issues found"
-   unset SUPABASE_DB_URL
+   npm run db:prod -- migrate     # all migrations, including the pg_cron job that releases seat holds
+   npm run db:prod -- catalog     # reference content only: no users, operators, departures or test settings
+   npm run db:prod -- advisors    # expect "No issues found"
    ```
+
+   Later migrations reach production through the **Deploy database** workflow, which needs the
+   production session-pooler URL as the `SUPABASE_DB_URL` secret of the `production` environment
+   on GitHub (GitHub's runners cannot reach the IPv6-only direct connection).
 
    **Never run `npm run db:seed` against production.** It creates test users with a known password,
    fictional operators that could take bookings, and turns on test payments. `db:catalog` marks the
@@ -478,8 +497,11 @@ activation.
    Do **not** set `DEV_LOGIN_ENABLED`, `SEED_USER_PASSWORD`, `SUPABASE_DB_URL` or
    `NEXT_PUBLIC_ENABLE_SW` in Vercel. `NEXT_PUBLIC_*` values are baked in at build time, and the
    security headers read the Supabase URL and site URL at build time too, so **redeploy after
-   changing any of them**. For Preview deployments, use the development Supabase project and
-   Razorpay test keys.
+   changing any of them**. For Preview deployments, add `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` again with the **Preview** target only and the
+   development project's values (and Razorpay test keys, if any). Previews are production builds,
+   so the one-click development sign-in is off there; sign in with an emailed link (Supabase's
+   built-in sender only delivers to members of the Supabase organisation, a few emails per hour).
 4. Add your domain (Project Settings > Domains). Vercel issues the certificate. Use the Pro plan:
    Hobby is for non-commercial use only.
 
@@ -536,7 +558,7 @@ activation.
 
 - [x] Uptime monitor: UptimeRobot (free plan) checks `https://trekkerz.in/api/health` every 5 minutes and emails `trekkerz.app@gmail.com` when it goes down and when it recovers; because the endpoint reads the database, it also keeps the free Supabase project from pausing. `.github/workflows/uptime.yml` does the same check on a 30-minute schedule (and on demand under **Actions → Uptime → Run workflow**) and opens a GitHub issue on failure, but GitHub's scheduler has proved unreliable for this repository, so treat it as a backup.
 - [ ] Vercel and Supabase usage alerts on.
-- [ ] Backups: `npm run db:backup` saves a snapshot locally (run it before risky changes). Move to Supabase Pro for daily backups once real bookings are flowing (consider point-in-time recovery).
+- [ ] Backups: `npm run db:prod -- backup` saves a snapshot of production locally (run it before risky changes). Move to Supabase Pro for daily backups once real bookings are flowing (consider point-in-time recovery).
 - [ ] Error monitoring: Vercel runtime logs to start with; add Sentry or similar when traffic grows.
 - [ ] A periodic clean-up of abandoned evidence and GPX uploads (files chosen but never submitted). They are private and harmless, but they use storage.
 - [ ] Re-run Lighthouse and `npm run test:e2e` before each significant release.
