@@ -822,11 +822,16 @@ isOneToOne: false
 "operator_click_counts":
 { Args: { "p_days"?: number,"p_operator_id": string }; Returns: Json
                            },
+"operator_click_totals":
+{ Args: { "p_days"?: number }; Returns: {
+              "clicks": number,"operator_id": string
+            }[]
+                           },
 "record_gear_click":
-{ Args: { "p_partner_id": string,"p_trek_id"?: string,"p_visitor_hash": string }; Returns: boolean
+{ Args: { "p_partner_id": string,"p_trek_id"?: string,"p_user_id"?: string,"p_visitor_hash": string }; Returns: boolean
                            },
 "record_operator_click":
-{ Args: { "p_batch_id"?: string,"p_operator_id": string,"p_visitor_hash": string }; Returns: boolean
+{ Args: { "p_batch_id"?: string,"p_operator_id": string,"p_user_id"?: string,"p_visitor_hash": string }; Returns: boolean
                            },
 "register_operator":
 { Args: { "p_business_address"?: string,"p_contact_email": string,"p_contact_phone"?: string,"p_description": string,"p_legal_name"?: string,"p_licence_info": string,"p_name": string,"p_region_ids": (string)[],"p_terms_version"?: string,"p_website": string }; Returns: Json

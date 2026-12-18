@@ -17,6 +17,9 @@ const newClient = (): Client =>
   createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const anon = newClient();
+// The server's secret-key client, used where only the app's server may call a function (clicks).
+const secret = process.env.SUPABASE_SECRET_KEY;
+const service = secret ? createClient<Database>(url, secret, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 const clients = {} as Record<UserKey, Client>;
 
 beforeAll(async () => {
@@ -723,6 +726,22 @@ describe('booking methods and operator terms', () => {
         .select('booking_method, verified');
       // Changing where bookings go keeps the Verified badge; it is audited instead.
       expect(changed.data).toEqual([{ booking_method: 'website', verified: true }]);
+
+      // A departure's own link takes precedence, so it is audited too.
+      const b4 = seedId('batch:b4');
+      const linked = await clients.operator.from('batches').update({ booking_url: 'https://example.com/ridgeline/brahmatal' }).eq('id', b4).select('id');
+      expect(linked.data).toHaveLength(1);
+      const audit = await clients.moderator
+        .from('audit_log')
+        .select('actor_id, data')
+        .eq('entity', 'batches')
+        .eq('entity_id', b4)
+        .order('id', { ascending: false })
+        .limit(1)
+        .single();
+      expect(audit.data!.actor_id).toBe(uid('operator'));
+      expect(JSON.stringify(audit.data!.data)).toContain('https://example.com/ridgeline/brahmatal');
+      expect((await clients.operator.from('batches').update({ booking_url: null }).eq('id', b4).select('id')).data).toHaveLength(1);
     } finally {
       const restored = await clients.operator
         .from('operators')
@@ -733,22 +752,32 @@ describe('booking methods and operator terms', () => {
     }
   });
 
-  it('counts website clicks once per visitor and half hour, shown to staff and the operator only', async () => {
+  it.skipIf(!service)('counts website clicks once per visitor and half hour, shown to staff and the operator only', async () => {
     const visitor = hash('a');
-    const first = await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor });
-    expect(first.data).toBe(true);
-    expect((await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor })).data).toBe(false);
-    const departure = await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor, p_batch_id: seedId('batch:b7') });
-    expect(departure.data).toBe(true);
+    // Only the server records clicks: its visitor hash uses a salt the browser never sees.
+    expect((await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor })).error).not.toBeNull();
+    expect((await clients.member.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor })).error).not.toBeNull();
+
+    const record = (args: { p_operator_id: string; p_visitor_hash: string; p_batch_id?: string; p_user_id?: string }) =>
+      service!.rpc('record_operator_click', args);
+    expect((await record({ p_operator_id: snowline, p_visitor_hash: visitor, p_user_id: uid('member') })).data).toBe(true);
+    expect((await record({ p_operator_id: snowline, p_visitor_hash: visitor })).data).toBe(false);
+    expect((await record({ p_operator_id: snowline, p_visitor_hash: visitor, p_batch_id: seedId('batch:b7') })).data).toBe(true);
     // Operators booked on Trekkerz or by contact have no outbound link to count.
-    expect((await anon.rpc('record_operator_click', { p_operator_id: ridgeline, p_visitor_hash: visitor })).data).toBe(false);
-    expect((await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: 'nope' })).error?.code).toBe('22023');
+    expect((await record({ p_operator_id: ridgeline, p_visitor_hash: visitor })).data).toBe(false);
+    expect((await record({ p_operator_id: snowline, p_visitor_hash: 'nope' })).error?.code).toBe('22023');
 
     expect((await anon.from('operator_clicks').select('id')).data).toEqual([]);
     expect((await clients.operator.from('operator_clicks').select('id')).data).toEqual([]);
     expect((await anon.from('operator_clicks').insert({ operator_id: snowline, visitor_hash: visitor })).error).not.toBeNull();
-    const rows = await clients.moderator.from('operator_clicks').select('batch_id').eq('visitor_hash', visitor);
-    expect(rows.data).toHaveLength(2);
+    const rows = await clients.moderator.from('operator_clicks').select('batch_id, user_id').eq('visitor_hash', visitor).order('id');
+    expect(rows.data).toEqual([
+      { batch_id: null, user_id: uid('member') },
+      { batch_id: seedId('batch:b7'), user_id: null },
+    ]);
+    const totals = await clients.moderator.rpc('operator_click_totals', { p_days: 30 });
+    expect(Number(totals.data!.find((t) => t.operator_id === snowline)?.clicks)).toBeGreaterThanOrEqual(2);
+    expect((await clients.operator.rpc('operator_click_totals', { p_days: 30 })).error?.code).toBe('42501');
 
     expect((await anon.rpc('operator_click_counts', { p_operator_id: snowline })).error).not.toBeNull();
     expect((await clients.operator.rpc('operator_click_counts', { p_operator_id: snowline })).error?.code).toBe('42501');
@@ -816,14 +845,16 @@ describe('gear', () => {
     expect(Number(data![0].distance_km)).toBeLessThan(5);
   });
 
-  it('records each visitor click once per half hour and keeps clicks private', async () => {
+  it.skipIf(!service)('records each visitor click once per half hour and keeps clicks private', async () => {
     const partner = seedId('partner:online');
     const hash = 'f'.repeat(48) + Date.now().toString(16).padStart(16, '0').slice(-16);
-    const first = await anon.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
+    // Only the server (secret key) records clicks; a browser cannot submit its own visitor hashes.
+    expect((await anon.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash })).error).not.toBeNull();
+    const first = await service!.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
     expect(first.data).toBe(true);
-    const again = await anon.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
+    const again = await service!.rpc('record_gear_click', { p_partner_id: partner, p_trek_id: kedarkantha, p_visitor_hash: hash });
     expect(again.data).toBe(false);
-    expect((await anon.rpc('record_gear_click', { p_partner_id: partner, p_visitor_hash: 'not-a-hash' })).error?.code).toBe('22023');
+    expect((await service!.rpc('record_gear_click', { p_partner_id: partner, p_visitor_hash: 'not-a-hash' })).error?.code).toBe('22023');
 
     expect((await anon.from('gear_clicks').select('id')).data).toEqual([]);
     expect((await clients.member.from('gear_clicks').select('id')).data).toEqual([]);
