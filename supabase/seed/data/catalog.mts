@@ -9,6 +9,11 @@ export interface SeedOperator {
   licenceInfo: string | null;
   verified: boolean;
   sponsored: boolean;
+  /** How trekkers book: contact the operator, its own website, or Trekkerz (payments in test mode). */
+  bookingMethod: 'contact' | 'website' | 'trekkerz';
+  bookingUrl: string | null;
+  /** Registered business details shown on the operator page; null for an unfinished profile. */
+  business: { legalName: string; address: string; phone: string } | null;
   regions: RegionSlug[];
   safety: {
     trekkersPerGuide: number | null;
@@ -31,6 +36,9 @@ export const operators: SeedOperator[] = [
     licenceInfo: 'Sample state tourism registration. Verify before publishing.',
     verified: true,
     sponsored: false,
+    bookingMethod: 'trekkerz',
+    bookingUrl: null,
+    business: { legalName: 'Ridgeline Trek Company (sample)', address: 'Sample address, Rajpur Road, Dehradun, Uttarakhand 248001', phone: '+91 90000 00011' },
     regions: ['uttarakhand', 'himachal-pradesh'],
     safety: {
       trekkersPerGuide: 6,
@@ -51,6 +59,9 @@ export const operators: SeedOperator[] = [
     licenceInfo: null,
     verified: false,
     sponsored: false,
+    bookingMethod: 'contact',
+    bookingUrl: null,
+    business: null,
     regions: ['uttarakhand'],
     safety: {
       trekkersPerGuide: 8,
@@ -71,6 +82,9 @@ export const operators: SeedOperator[] = [
     licenceInfo: 'Sample adventure tourism registration. Verify before publishing.',
     verified: true,
     sponsored: false,
+    bookingMethod: 'website',
+    bookingUrl: 'https://example.com/snowline/book',
+    business: { legalName: 'Snowline Expeditions LLP (sample)', address: 'Sample address, Old Manali Road, Manali, Himachal Pradesh 175131', phone: '+91 90000 00013' },
     regions: ['himachal-pradesh'],
     safety: {
       trekkersPerGuide: 7,
@@ -92,6 +106,9 @@ export const operators: SeedOperator[] = [
     licenceInfo: null,
     verified: false,
     sponsored: true,
+    bookingMethod: 'contact',
+    bookingUrl: null,
+    business: null,
     regions: ['uttarakhand', 'himachal-pradesh'],
     safety: {
       trekkersPerGuide: null,
@@ -115,6 +132,8 @@ export interface SeedBatch {
   priceInr: number;
   seatsTotal: number;
   seatsLeft: number;
+  /** This departure's own page on the operator's website. */
+  bookingUrl?: string;
 }
 
 export const batches: SeedBatch[] = [
@@ -126,7 +145,7 @@ export const batches: SeedBatch[] = [
   { key: 'b4', operator: 'ridgeline-trek-co', trek: 'brahmatal', start: { daysFromNow: 35 }, priceInr: 13200, seatsTotal: 16, seatsLeft: 16 },
   { key: 'b5', operator: 'bugyal-trails', trek: 'dayara-bugyal', start: { daysFromNow: 45 }, priceInr: 9800, seatsTotal: 20, seatsLeft: 18 },
   { key: 'b6', operator: 'snowline-expeditions', trek: 'kareri-lake', start: { month: 3, day: 20 }, priceInr: 7500, seatsTotal: 12, seatsLeft: 12 },
-  { key: 'b7', operator: 'snowline-expeditions', trek: 'hampta-pass', start: { month: 6, day: 14 }, priceInr: 14500, seatsTotal: 12, seatsLeft: 10 },
+  { key: 'b7', operator: 'snowline-expeditions', trek: 'hampta-pass', start: { month: 6, day: 14 }, priceInr: 14500, seatsTotal: 12, seatsLeft: 10, bookingUrl: 'https://example.com/snowline/hampta-pass' },
   { key: 'b8', operator: 'ridgeline-trek-co', trek: 'hampta-pass', start: { month: 6, day: 21 }, priceInr: 15900, seatsTotal: 16, seatsLeft: 16 },
   { key: 'b9', operator: 'deodar-trekking-collective', trek: 'bhrigu-lake', start: { month: 5, day: 24 }, priceInr: 10500, seatsTotal: 24, seatsLeft: 24 },
   { key: 'b10', operator: 'ridgeline-trek-co', trek: 'valley-of-flowers', start: { month: 8, day: 2 }, priceInr: 16800, seatsTotal: 16, seatsLeft: 12 },

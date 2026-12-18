@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"batches": {
                   Row: {
-                    "created_at": string,"currency": string,"end_date": string,"id": string,"operator_id": string,"price_minor": number,"seats_left": number,"seats_total": number,"start_date": string,"status": Database["public"]['Enums']["batch_status"],"trek_id": string,"updated_at": string
+                    "booking_url": string | null,"created_at": string,"currency": string,"end_date": string,"id": string,"operator_id": string,"price_minor": number,"seats_left": number,"seats_total": number,"start_date": string,"status": Database["public"]['Enums']["batch_status"],"trek_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"end_date": string,"id"?: string,"operator_id": string,"price_minor": number,"seats_left": number,"seats_total": number,"start_date": string,"status"?: Database["public"]['Enums']["batch_status"],"trek_id": string,"updated_at"?: string
+                    "booking_url"?: string | null,"created_at"?: string,"currency"?: string,"end_date": string,"id"?: string,"operator_id": string,"price_minor": number,"seats_left": number,"seats_total": number,"start_date": string,"status"?: Database["public"]['Enums']["batch_status"],"trek_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"end_date"?: string,"id"?: string,"operator_id"?: string,"price_minor"?: number,"seats_left"?: number,"seats_total"?: number,"start_date"?: string,"status"?: Database["public"]['Enums']["batch_status"],"trek_id"?: string,"updated_at"?: string
+                    "booking_url"?: string | null,"created_at"?: string,"currency"?: string,"end_date"?: string,"id"?: string,"operator_id"?: string,"price_minor"?: number,"seats_left"?: number,"seats_total"?: number,"start_date"?: string,"status"?: Database["public"]['Enums']["batch_status"],"trek_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -299,6 +299,38 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"operator_clicks": {
+                  Row: {
+                    "batch_id": string | null,"created_at": string,"id": number,"operator_id": string,"user_id": string | null,"visitor_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id"?: string | null,"created_at"?: string,"id"?: never,"operator_id": string,"user_id"?: string | null,"visitor_hash": string
+                  }
+                  Update: {
+                    "batch_id"?: string | null,"created_at"?: string,"id"?: never,"operator_id"?: string,"user_id"?: string | null,"visitor_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operator_clicks_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "operator_clicks_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operators"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "operator_clicks_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"operator_documents": {
                   Row: {
                     "created_at": string,"file_name": string,"file_path": string,"id": string,"kind": string,"locked": boolean,"operator_id": string,"uploaded_by": string | null
@@ -387,14 +419,14 @@ isOneToOne: false
                   ]
                 },"operators": {
                   Row: {
-                    "commission_bps": number,"contact_email": string | null,"created_at": string,"description": string | null,"id": string,"is_sample": boolean,"licence_info": string | null,"listed": boolean,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"updated_at": string,"verification_requested_at": string | null,"verified": boolean,"verified_at": string | null,"website": string | null
+                    "booking_method": Database["public"]['Enums']["booking_method"],"booking_url": string | null,"business_address": string | null,"commission_bps": number,"contact_email": string | null,"contact_phone": string | null,"created_at": string,"description": string | null,"id": string,"is_sample": boolean,"legal_name": string | null,"licence_info": string | null,"listed": boolean,"name": string,"rating_cache": number | null,"rating_count": number,"slug": string,"sponsored": boolean,"terms_accepted_at": string | null,"terms_version": string | null,"updated_at": string,"verification_requested_at": string | null,"verified": boolean,"verified_at": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
+                    "booking_method"?: Database["public"]['Enums']["booking_method"],"booking_url"?: string | null,"business_address"?: string | null,"commission_bps"?: number,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"legal_name"?: string | null,"licence_info"?: string | null,"listed"?: boolean,"name": string,"rating_cache"?: number | null,"rating_count"?: number,"slug": string,"sponsored"?: boolean,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "commission_bps"?: number,"contact_email"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"licence_info"?: string | null,"listed"?: boolean,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
+                    "booking_method"?: Database["public"]['Enums']["booking_method"],"booking_url"?: string | null,"business_address"?: string | null,"commission_bps"?: number,"contact_email"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_sample"?: boolean,"legal_name"?: string | null,"licence_info"?: string | null,"listed"?: boolean,"name"?: string,"rating_cache"?: number | null,"rating_count"?: number,"slug"?: string,"sponsored"?: boolean,"terms_accepted_at"?: string | null,"terms_version"?: string | null,"updated_at"?: string,"verification_requested_at"?: string | null,"verified"?: boolean,"verified_at"?: string | null,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -747,7 +779,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_metrics":
+            "accept_operator_terms":
+{ Args: { "p_operator_id": string,"p_terms_version": string }; Returns: string
+                           },
+"admin_metrics":
 { Args: { "p_days"?: number }; Returns: Json
                            },
 "approve_gear_partner_application":
@@ -784,11 +819,17 @@ isOneToOne: false
               "city": string,"distance_km": number,"id": string,"name": string,"type": Database["public"]['Enums']["gear_partner_type"]
             }[]
                            },
+"operator_click_counts":
+{ Args: { "p_days"?: number,"p_operator_id": string }; Returns: Json
+                           },
 "record_gear_click":
 { Args: { "p_partner_id": string,"p_trek_id"?: string,"p_visitor_hash": string }; Returns: boolean
                            },
+"record_operator_click":
+{ Args: { "p_batch_id"?: string,"p_operator_id": string,"p_visitor_hash": string }; Returns: boolean
+                           },
 "register_operator":
-{ Args: { "p_contact_email": string,"p_description": string,"p_licence_info": string,"p_name": string,"p_region_ids": (string)[],"p_website": string }; Returns: Json
+{ Args: { "p_business_address"?: string,"p_contact_email": string,"p_contact_phone"?: string,"p_description": string,"p_legal_name"?: string,"p_licence_info": string,"p_name": string,"p_region_ids": (string)[],"p_terms_version"?: string,"p_website": string }; Returns: Json
                            },
 "release_expired_holds":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -813,7 +854,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "batch_status": "open"|"full"|"closed"|"cancelled","cert_type": "bmc"|"amc"|"wfr"|"other","completion_status": "pending"|"completed"|"no_show","evidence_type": "gpx"|"certificate"|"booking"|"photo","gear_partner_type": "rental"|"retail","media_type": "photo"|"video_link","payment_mode": "deposit"|"full","payment_status": "pending"|"paid"|"failed"|"refunded"|"expired"|"cancelled","report_status": "open"|"resolved"|"dismissed","revision_status": "pending"|"approved"|"rejected","staff_role": "operator_admin"|"moderator"|"admin","trek_status": "draft"|"published"|"archived","user_tier": "member"|"trekker"|"verified_trekker"|"trail_expert","verification_status": "self"|"pending"|"verified"|"rejected"
+            "batch_status": "open"|"full"|"closed"|"cancelled","booking_method": "contact"|"website"|"trekkerz","cert_type": "bmc"|"amc"|"wfr"|"other","completion_status": "pending"|"completed"|"no_show","evidence_type": "gpx"|"certificate"|"booking"|"photo","gear_partner_type": "rental"|"retail","media_type": "photo"|"video_link","payment_mode": "deposit"|"full","payment_status": "pending"|"paid"|"failed"|"refunded"|"expired"|"cancelled","report_status": "open"|"resolved"|"dismissed","revision_status": "pending"|"approved"|"rejected","staff_role": "operator_admin"|"moderator"|"admin","trek_status": "draft"|"published"|"archived","user_tier": "member"|"trekker"|"verified_trekker"|"trail_expert","verification_status": "self"|"pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -929,7 +970,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "batch_status": ["open", "full", "closed", "cancelled"],"cert_type": ["bmc", "amc", "wfr", "other"],"completion_status": ["pending", "completed", "no_show"],"evidence_type": ["gpx", "certificate", "booking", "photo"],"gear_partner_type": ["rental", "retail"],"media_type": ["photo", "video_link"],"payment_mode": ["deposit", "full"],"payment_status": ["pending", "paid", "failed", "refunded", "expired", "cancelled"],"report_status": ["open", "resolved", "dismissed"],"revision_status": ["pending", "approved", "rejected"],"staff_role": ["operator_admin", "moderator", "admin"],"trek_status": ["draft", "published", "archived"],"user_tier": ["member", "trekker", "verified_trekker", "trail_expert"],"verification_status": ["self", "pending", "verified", "rejected"]
+            "batch_status": ["open", "full", "closed", "cancelled"],"booking_method": ["contact", "website", "trekkerz"],"cert_type": ["bmc", "amc", "wfr", "other"],"completion_status": ["pending", "completed", "no_show"],"evidence_type": ["gpx", "certificate", "booking", "photo"],"gear_partner_type": ["rental", "retail"],"media_type": ["photo", "video_link"],"payment_mode": ["deposit", "full"],"payment_status": ["pending", "paid", "failed", "refunded", "expired", "cancelled"],"report_status": ["open", "resolved", "dismissed"],"revision_status": ["pending", "approved", "rejected"],"staff_role": ["operator_admin", "moderator", "admin"],"trek_status": ["draft", "published", "archived"],"user_tier": ["member", "trekker", "verified_trekker", "trail_expert"],"verification_status": ["self", "pending", "verified", "rejected"]
           }
         }
 } as const

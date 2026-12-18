@@ -13,6 +13,7 @@ import {
   seedId,
   upsert,
 } from './lib.mts';
+import { OPERATOR_TERMS_VERSION } from '../../src/lib/legal/operator-terms-version.mts';
 import { catalogStatements, regionId, trekId } from './catalog.mts';
 import { densify, toGeoJson, toGpx } from './gpx.mts';
 import { regions, treks } from './data/treks.mts';
@@ -108,6 +109,13 @@ section(
       sponsored: o.sponsored,
       listed: true,
       contact_email: `bookings+${o.slug}@example.com`,
+      booking_method: o.bookingMethod,
+      booking_url: o.bookingUrl,
+      legal_name: o.business?.legalName ?? null,
+      business_address: o.business?.address ?? null,
+      contact_phone: o.business?.phone ?? null,
+      terms_accepted_at: o.business ? raw('now()') : null,
+      terms_version: o.business ? OPERATOR_TERMS_VERSION : null,
       is_sample: true,
     })),
     'id',
@@ -206,6 +214,7 @@ section(
         seats_total: b.seatsTotal,
         seats_left: b.seatsLeft,
         status: 'open',
+        booking_url: b.bookingUrl ?? null,
       };
     }),
     'id',

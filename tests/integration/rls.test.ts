@@ -690,6 +690,122 @@ describe('bookings', () => {
   });
 });
 
+describe('booking methods and operator terms', () => {
+  const ridgeline = seedId('operator:ridgeline-trek-co');
+  const snowline = seedId('operator:snowline-expeditions');
+  const hash = (tag: string) => tag.repeat(48).slice(0, 48) + Date.now().toString(16).padStart(16, '0').slice(-16);
+
+  it('takes Trekkerz bookings only for operators that chose Trekkerz', async () => {
+    const booked = await clients.member.rpc('create_booking', {
+      p_batch_id: seedId('batch:b6'),
+      p_trekkers_count: 1,
+      p_trekker_details: [{ name: 'RLS Trekker', age: 30 }],
+      p_payment_mode: 'deposit',
+      p_contact_name: 'RLS Tester',
+      p_contact_phone: '+91 90000 00001',
+      p_emergency_name: 'RLS Emergency',
+      p_emergency_phone: '+91 90000 00002',
+    });
+    expect(booked.error?.code).toBe('22023');
+    expect(booked.error?.message).toMatch(/directly/);
+  });
+
+  it('lets operators choose how they are booked, but a website link is required for website bookings', async () => {
+    const noUrl = await clients.operator.from('operators').update({ booking_method: 'website' }).eq('id', ridgeline);
+    expect(noUrl.error?.code).toBe('23514');
+    const notHttps = await clients.operator.from('operators').update({ booking_url: 'http://example.com/book' }).eq('id', ridgeline);
+    expect(notHttps.error?.code).toBe('23514');
+    try {
+      const changed = await clients.operator
+        .from('operators')
+        .update({ booking_method: 'website', booking_url: 'https://example.com/ridgeline/book' })
+        .eq('id', ridgeline)
+        .select('booking_method, verified');
+      // Changing where bookings go keeps the Verified badge; it is audited instead.
+      expect(changed.data).toEqual([{ booking_method: 'website', verified: true }]);
+    } finally {
+      const restored = await clients.operator
+        .from('operators')
+        .update({ booking_method: 'trekkerz', booking_url: null })
+        .eq('id', ridgeline)
+        .select('id');
+      expect(restored.data).toHaveLength(1);
+    }
+  });
+
+  it('counts website clicks once per visitor and half hour, shown to staff and the operator only', async () => {
+    const visitor = hash('a');
+    const first = await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor });
+    expect(first.data).toBe(true);
+    expect((await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor })).data).toBe(false);
+    const departure = await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: visitor, p_batch_id: seedId('batch:b7') });
+    expect(departure.data).toBe(true);
+    // Operators booked on Trekkerz or by contact have no outbound link to count.
+    expect((await anon.rpc('record_operator_click', { p_operator_id: ridgeline, p_visitor_hash: visitor })).data).toBe(false);
+    expect((await anon.rpc('record_operator_click', { p_operator_id: snowline, p_visitor_hash: 'nope' })).error?.code).toBe('22023');
+
+    expect((await anon.from('operator_clicks').select('id')).data).toEqual([]);
+    expect((await clients.operator.from('operator_clicks').select('id')).data).toEqual([]);
+    expect((await anon.from('operator_clicks').insert({ operator_id: snowline, visitor_hash: visitor })).error).not.toBeNull();
+    const rows = await clients.moderator.from('operator_clicks').select('batch_id').eq('visitor_hash', visitor);
+    expect(rows.data).toHaveLength(2);
+
+    expect((await anon.rpc('operator_click_counts', { p_operator_id: snowline })).error).not.toBeNull();
+    expect((await clients.operator.rpc('operator_click_counts', { p_operator_id: snowline })).error?.code).toBe('42501');
+    const counts = await clients.moderator.rpc('operator_click_counts', { p_operator_id: snowline, p_days: 30 });
+    expect(counts.error).toBeNull();
+    expect((counts.data as { clicks: number }).clicks).toBeGreaterThanOrEqual(2);
+    const own = await clients.operator.rpc('operator_click_counts', { p_operator_id: ridgeline });
+    expect(own.error).toBeNull();
+  });
+
+  it('records business details and terms, and needs both before verification', async () => {
+    const registered = await clients.member.rpc('register_operator', {
+      p_name: 'RLS Terms Treks',
+      p_description: '',
+      p_website: 'https://example.com',
+      p_licence_info: 'Reg. no. RLS-3, Uttarakhand Tourism Development Board',
+      p_contact_email: 'rls@example.com',
+      p_region_ids: [seedId('region:uttarakhand')],
+      p_legal_name: 'RLS Terms Treks Pvt Ltd',
+      p_business_address: '1 Test Road, Dehradun, Uttarakhand 248001',
+      p_contact_phone: '+91 90000 00099',
+    });
+    expect(registered.error).toBeNull();
+    const { id } = registered.data as { id: string };
+    try {
+      const fresh = await anon.from('operators').select('legal_name, contact_phone, terms_accepted_at').eq('id', id).single();
+      expect(fresh.data).toEqual({ legal_name: 'RLS Terms Treks Pvt Ltd', contact_phone: '+91 90000 00099', terms_accepted_at: null });
+
+      const forged = await clients.member.from('operators').update({ terms_accepted_at: new Date().toISOString() }).eq('id', id);
+      expect(forged.error?.code).toBe('42501');
+      const request = await clients.member.rpc('request_operator_verification', { p_operator_id: id });
+      expect(request.error?.message).toMatch(/operator terms/);
+
+      expect((await clients.trekker.rpc('accept_operator_terms', { p_operator_id: id, p_terms_version: '2026-12-18' })).error?.code).toBe('42501');
+      const accepted = await clients.member.rpc('accept_operator_terms', { p_operator_id: id, p_terms_version: '2026-12-18' });
+      expect(accepted.error).toBeNull();
+      const after = await anon.from('operators').select('terms_version').eq('id', id).single();
+      expect(after.data!.terms_version).toBe('2026-12-18');
+      // Past the terms, the documents are what is still missing.
+      expect((await clients.member.rpc('request_operator_verification', { p_operator_id: id })).error?.message).toMatch(/tourism registration/);
+
+      // A new registered business name removes the Verified badge and voids the identity check.
+      for (const check of ['licence', 'identity', 'leaders']) {
+        const ticked = await clients.moderator.from('operator_verification_checks').insert({ operator_id: id, check_key: check });
+        expect(ticked.error).toBeNull();
+      }
+      expect((await clients.moderator.from('operators').update({ verified: true }).eq('id', id)).error).toBeNull();
+      const renamed = await clients.member.from('operators').update({ legal_name: 'RLS Renamed Pvt Ltd' }).eq('id', id).select('verified');
+      expect(renamed.data).toEqual([{ verified: false }]);
+      const left = await clients.moderator.from('operator_verification_checks').select('check_key').eq('operator_id', id);
+      expect(left.data).toEqual([{ check_key: 'leaders' }]);
+    } finally {
+      await clients.admin.from('operators').delete().eq('id', id);
+    }
+  });
+});
+
 describe('gear', () => {
   const kedarkantha = seedId('trek:kedarkantha');
 
