@@ -5,9 +5,13 @@ import { redirect } from 'next/navigation';
 import { canManageOperator } from '@/lib/auth/roles';
 import { getCurrentUser } from '@/lib/auth/session';
 import { databaseMessage } from '@/lib/data/errors';
+import { formatDate } from '@/lib/format';
 import { profileTag, tags } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
-import { notifyLicenceChanged, notifyOperatorRegistered, notifyVerificationRequested } from '@/lib/onboarding/notify';
+import { bookingMethodOptions } from '@/lib/booking/cta';
+import { OPERATOR_TERMS_VERSION } from '@/lib/legal/operator-terms-version.mts';
+import { notifyBookingLinkChanged, notifyLicenceChanged, notifyOperatorRegistered, notifyVerificationRequested } from '@/lib/onboarding/notify';
+import { onlineBookingEnabled } from '@/lib/payments/config';
 import { createClient } from '@/lib/supabase/server';
 import { formFields } from '@/lib/validation/community';
 import { documentSchema } from '@/lib/validation/onboarding';
@@ -15,8 +19,11 @@ import {
   BATCH_FIELDS,
   batchSchema,
   batchUpdateSchema,
+  BOOKING_METHOD_FIELDS,
+  bookingMethodSchema,
   OPERATOR_PROFILE_FIELDS,
   operatorProfileSchema,
+  operatorRegistrationSchema,
   SAFETY_FORM_FIELDS,
   safetySchema,
 } from '@/lib/validation/operator';
@@ -45,6 +52,30 @@ async function managedOperator(formData: FormData) {
   return data ? { user, supabase, operator: data } : null;
 }
 
+/**
+ * A departure's own link takes precedence over the operator's booking page, so staff hear about
+ * it like they do about the operator's link (listed companies only).
+ */
+async function notifyDepartureLink(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  operatorId: string,
+  batchId: string,
+  url: string,
+) {
+  const [{ data: op }, { data: batch }] = await Promise.all([
+    supabase.from('operators').select('name, listed, booking_method, contact_email').eq('id', operatorId).single(),
+    supabase.from('batches').select('start_date, treks(name)').eq('id', batchId).single(),
+  ]);
+  if (!op?.listed) return;
+  await notifyBookingLinkChanged({
+    name: op.name,
+    method: op.booking_method,
+    url,
+    contactEmail: op.contact_email,
+    departure: batch ? `${batch.treks?.name ?? ''}, ${formatDate(batch.start_date)}` : undefined,
+  });
+}
+
 function invalidateOperator(slug: string) {
   updateTag(tags.operators);
   updateTag(tags.operator(slug));
@@ -59,7 +90,7 @@ export async function registerOperator(_prev: OperatorFormState, formData: FormD
   const user = await getCurrentUser();
   if (!user) return { status: 'error', message: t('operator.saveFailed'), values };
 
-  const parsed = operatorProfileSchema.safeParse(values);
+  const parsed = operatorRegistrationSchema.safeParse(values);
   if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
 
   const supabase = await createClient();
@@ -70,6 +101,10 @@ export async function registerOperator(_prev: OperatorFormState, formData: FormD
     p_licence_info: parsed.data.licenceInfo,
     p_contact_email: parsed.data.contactEmail,
     p_region_ids: parsed.data.regionIds,
+    p_legal_name: parsed.data.legalName,
+    p_business_address: parsed.data.businessAddress,
+    p_contact_phone: parsed.data.contactPhone,
+    p_terms_version: OPERATOR_TERMS_VERSION,
   });
   if (error) {
     console.error('register_operator failed', { code: error.code });
@@ -82,6 +117,9 @@ export async function registerOperator(_prev: OperatorFormState, formData: FormD
     licenceInfo: parsed.data.licenceInfo,
     contactEmail: parsed.data.contactEmail,
     website: parsed.data.website,
+    legalName: parsed.data.legalName,
+    businessAddress: parsed.data.businessAddress,
+    contactPhone: parsed.data.contactPhone,
     registrantEmail: user.email ?? null,
   });
   redirect(`/operator/${id}/verification?registered=1`);
@@ -96,7 +134,7 @@ export async function updateOperatorProfile(_prev: OperatorFormState, formData: 
   if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
 
   const { supabase, operator } = ctx;
-  const { data: before } = await supabase.from('operators').select('name, licence_info, verified').eq('id', operator.id).single();
+  const { data: before } = await supabase.from('operators').select('name, licence_info, legal_name, verified').eq('id', operator.id).single();
   const { data, error } = await supabase
     .from('operators')
     .update({
@@ -105,6 +143,9 @@ export async function updateOperatorProfile(_prev: OperatorFormState, formData: 
       website: parsed.data.website,
       licence_info: parsed.data.licenceInfo,
       contact_email: parsed.data.contactEmail,
+      legal_name: parsed.data.legalName,
+      business_address: parsed.data.businessAddress,
+      contact_phone: parsed.data.contactPhone,
     })
     .eq('id', operator.id)
     .select('id');
@@ -127,14 +168,68 @@ export async function updateOperatorProfile(_prev: OperatorFormState, formData: 
     if (regionError) return { status: 'error', message: t('operator.saveFailed'), values };
   }
 
-  // The database removes the Verified badge when the licence or name changes; tell staff to re-check.
-  if (before?.verified && (before.licence_info !== parsed.data.licenceInfo || before.name !== parsed.data.name)) {
+  if (parsed.data.acceptTerms) {
+    const { error: termsError } = await supabase.rpc('accept_operator_terms', {
+      p_operator_id: operator.id,
+      p_terms_version: OPERATOR_TERMS_VERSION,
+    });
+    if (termsError) return { status: 'error', message: databaseMessage(termsError, t('operator.saveFailed')), values };
+  }
+
+  // The database removes the Verified badge when the licence or a name changes; tell staff to re-check.
+  if (
+    before?.verified &&
+    (before.licence_info !== parsed.data.licenceInfo || before.name !== parsed.data.name || before.legal_name !== parsed.data.legalName)
+  ) {
     await notifyLicenceChanged({ name: parsed.data.name, licenceInfo: parsed.data.licenceInfo, contactEmail: parsed.data.contactEmail });
   }
 
   invalidateOperator(operator.slug);
   refresh();
   return { status: 'saved', message: t('operator.saved'), savedAt: Date.now() };
+}
+
+/** How trekkers book this operator: its own website, contacting it, or Trekkerz (payments on). */
+export async function updateBookingMethod(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
+  const values = formFields(formData, BOOKING_METHOD_FIELDS);
+  const ctx = await managedOperator(formData);
+  if (!ctx) return { status: 'error', message: t('operator.saveFailed'), values };
+
+  const parsed = bookingMethodSchema.safeParse(values);
+  if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
+
+  const { supabase, operator } = ctx;
+  const { data: before } = await supabase
+    .from('operators')
+    .select('name, booking_method, booking_url, listed, contact_email')
+    .eq('id', operator.id)
+    .single();
+  if (!before || !bookingMethodOptions(onlineBookingEnabled(), before.booking_method).includes(parsed.data.bookingMethod)) {
+    return { status: 'error', fieldErrors: { bookingMethod: t('bookingMethod.unavailable') }, values };
+  }
+  const { data, error } = await supabase
+    .from('operators')
+    .update({ booking_method: parsed.data.bookingMethod, booking_url: parsed.data.bookingUrl })
+    .eq('id', operator.id)
+    .select('id');
+  if (error || !data?.length) {
+    return { status: 'error', message: error ? databaseMessage(error, t('operator.saveFailed')) : t('operator.saveFailed'), values };
+  }
+
+  // Where trekkers are sent matters: staff get a note whenever a listed company changes it.
+  if (before.listed && (before.booking_method !== parsed.data.bookingMethod || before.booking_url !== parsed.data.bookingUrl)) {
+    await notifyBookingLinkChanged({
+      name: before.name,
+      method: parsed.data.bookingMethod,
+      url: parsed.data.bookingUrl,
+      contactEmail: before.contact_email,
+    });
+  }
+
+  updateTag(tags.batches);
+  invalidateOperator(operator.slug);
+  refresh();
+  return { status: 'saved', message: t('operator.saved'), values, savedAt: Date.now() };
 }
 
 export async function updateSafety(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
@@ -187,20 +282,26 @@ export async function createBatch(_prev: OperatorFormState, formData: FormData):
     .maybeSingle();
   if (!trek) return { status: 'error', fieldErrors: { trekId: t('operator.chooseTrek') }, values };
 
-  const { error } = await supabase.from('batches').insert({
-    operator_id: operator.id,
-    trek_id: parsed.data.trekId,
-    start_date: parsed.data.startDate,
-    end_date: parsed.data.endDate,
-    price_minor: parsed.data.priceRupees,
-    currency: 'INR',
-    seats_total: parsed.data.seatsTotal,
-    seats_left: parsed.data.seatsTotal,
-  });
-  if (error) {
-    console.error('createBatch failed', { code: error.code });
-    return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')), values };
+  const { data: created, error } = await supabase
+    .from('batches')
+    .insert({
+      operator_id: operator.id,
+      trek_id: parsed.data.trekId,
+      start_date: parsed.data.startDate,
+      end_date: parsed.data.endDate,
+      price_minor: parsed.data.priceRupees,
+      currency: 'INR',
+      seats_total: parsed.data.seatsTotal,
+      seats_left: parsed.data.seatsTotal,
+      booking_url: parsed.data.bookingUrl,
+    })
+    .select('id')
+    .single();
+  if (error || !created) {
+    console.error('createBatch failed', { code: error?.code });
+    return { status: 'error', message: error ? databaseMessage(error, t('operator.saveFailed')) : t('operator.saveFailed'), values };
   }
+  if (parsed.data.bookingUrl) await notifyDepartureLink(supabase, operator.id, created.id, parsed.data.bookingUrl);
 
   updateTag(tags.batches);
   invalidateOperator(operator.slug);
@@ -209,7 +310,7 @@ export async function createBatch(_prev: OperatorFormState, formData: FormData):
 }
 
 export async function updateBatch(_prev: OperatorFormState, formData: FormData): Promise<OperatorFormState> {
-  const values = formFields(formData, ['batchId', 'priceRupees', 'seatsTotal', 'status'] as const);
+  const values = formFields(formData, ['batchId', 'priceRupees', 'seatsTotal', 'status', 'bookingUrl'] as const);
   const ctx = await managedOperator(formData);
   if (!ctx) return { status: 'error', message: t('operator.saveFailed'), values };
 
@@ -217,15 +318,25 @@ export async function updateBatch(_prev: OperatorFormState, formData: FormData):
   if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
 
   const { supabase, operator } = ctx;
+  const { data: before } = await supabase.from('batches').select('booking_url').eq('id', parsed.data.batchId).eq('operator_id', operator.id).maybeSingle();
   // seats_left is recalculated by the guard_batch trigger from the seats already taken.
   const { data, error } = await supabase
     .from('batches')
-    .update({ price_minor: parsed.data.priceRupees, seats_total: parsed.data.seatsTotal, status: parsed.data.status })
+    .update({
+      price_minor: parsed.data.priceRupees,
+      seats_total: parsed.data.seatsTotal,
+      status: parsed.data.status,
+      booking_url: parsed.data.bookingUrl,
+    })
     .eq('id', parsed.data.batchId)
     .eq('operator_id', operator.id)
     .select('id');
   if (error || !data?.length) {
     return { status: 'error', message: error ? databaseMessage(error, t('operator.saveFailed')) : t('operator.saveFailed'), values };
+  }
+
+  if (parsed.data.bookingUrl && parsed.data.bookingUrl !== before?.booking_url) {
+    await notifyDepartureLink(supabase, operator.id, parsed.data.batchId, parsed.data.bookingUrl);
   }
 
   updateTag(tags.batches);

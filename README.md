@@ -49,7 +49,7 @@ direction; content edits for the live site are made on https://trekkerz.in itsel
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` locally; your domain in production | auth email links, metadata |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > API Keys | app |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same page (`sb_publishable_...`) | app |
-| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook |
+| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook; recording gear and "Book on website" clicks (without it, the links still work but clicks are not counted) |
 | `SUPABASE_DB_URL` | Supabase > Connect > Direct connection of the **development** project. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
@@ -152,7 +152,7 @@ migration (`npx supabase migration new <name>`), then run `npm run db:migrate &&
 | `/account/logbook` | Your logbook: stats, add past treks with optional evidence, send self-reported treks for verification, certificates |
 | `/u/[handle]` | Public profile: tier, stats, badges, contributions, verified certificates and trek history. Shareable, not indexed. |
 | `/u/[handle]/cv.pdf` | Downloadable trek CV (PDF) |
-| `/operators`, `/operators/[slug]` | Listed operators: full safety disclosure ("Not disclosed" for gaps), departures, verified rating, reviews |
+| `/operators`, `/operators/[slug]` | Listed operators: registered business details, full safety disclosure ("Not disclosed" for gaps), departures with the operator's booking method, verified rating, reviews |
 | `/operators/[slug]/review` | Review an operator from one of your logged treks |
 | `/treks/[slug]/operators` | Compare table: operators side by side for one trek, ranked by safety disclosure then next departure (never by payment) |
 | `/operator`, `/operator/register` | Operator dashboard: your operators, and self-service registration with licence details (reviewed by staff before listing) |
@@ -165,9 +165,10 @@ migration (`npx supabase migration new <name>`), then run `npm run db:migrate &&
 | `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
 | `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
 | `/api/out/[partnerId]` | Affiliate redirect to a gear partner; records the click (bots and repeat clicks are not counted) |
+| `/api/go/[operatorId]?batch=` | "Book on website": redirect to the operator's booking page (or the departure's own link) with `ref=trekkerz` and UTM tags; records the click the same way. Departure links are audited and emailed to staff like the operator's own link |
 | `/next-trek` | Next Trek finder: six questions (plus your logbook when signed in) give 3 suggestions with reasons, within safe difficulty and altitude limits |
 | `/offline` | Treks saved for offline use; also shown when a page cannot load without a connection |
-| `/terms`, `/privacy`, `/refunds`, `/contact` | Legal pages and contact details (drafts: see the [Production checklist](#production-checklist)) |
+| `/terms`, `/privacy`, `/refunds`, `/operator-terms`, `/contact` | Legal pages and contact details (drafts: see the [Production checklist](#production-checklist)). Operators accept `/operator-terms` (version in `src/lib/legal/operator-terms-version.mts`; bump it when operators must accept a change) |
 | `/api/health` | Health check for uptime monitors: `200 {"status":"ok"}` when the database answers, `503` when it does not |
 
 ## How it fits together
@@ -223,15 +224,31 @@ are private and harmless, but a periodic clean-up job is a good idea once usage 
 
 ### Operators
 
-1. A company registers at `/operator/register` with its licence or registration details (required).
-   It is **unlisted** until staff approve it and **unverified** until staff check its documents;
-   only verified operators can take bookings. See [Onboarding and verification](#onboarding-and-verification).
+1. A company registers at `/operator/register` with its licence or registration details, its
+   registered business name, address and customer care phone (shown on its page, as the Consumer
+   Protection (E-Commerce) Rules 2020 require of a marketplace), and accepts the
+   [operator terms](/operator-terms). It is **unlisted** until staff approve it and **unverified**
+   until staff check its documents. See [Onboarding and verification](#onboarding-and-verification).
 2. The operator fills in the safety disclosure (every blank shows as "Not disclosed" and lowers
-   its position) and adds batches. Seats left are derived from bookings by the database.
-3. Trekkers compare operators per trek at `/treks/[slug]/operators`. Ranking ignores sponsorship
+   its position) and adds batches. Seats left are derived from Trekkerz bookings by the database.
+3. The operator chooses **how trekkers book** (dashboard > Overview):
+   - **On our website:** every departure shows **Book on website**, which goes through
+     `/api/go/[operatorId]` to the operator's booking page (or a departure's own link) with
+     `ref=trekkerz&utm_source=trekkerz&utm_medium=referral`. The operator's website handles
+     availability and payment; Trekkerz never touches that money. Clicks are counted (once per
+     visitor per half hour, bots excluded) and shown to the operator and staff.
+   - **They contact us** (the default): **Contact operator** leads to the "How to book" section
+     with the website, email and customer care phone.
+   - **On Trekkerz** (offered only while online payments are on): book and pay on Trekkerz, for
+     verified operators only. The database refuses Trekkerz bookings for operators that did not
+     choose this.
+
+   Changing the method or link of a listed company emails staff and is recorded in the audit log.
+4. Trekkers compare operators per trek at `/treks/[slug]/operators`. Ranking ignores sponsorship
    and commission; sponsored operators are labelled.
-4. Reviews count toward the rating only when backed by a completed booking or a moderator-verified
-   log naming that operator.
+5. Reviews count toward the rating only when backed by a completed booking or a moderator-verified
+   log naming that operator. Operators cannot verify trekkers' logs themselves (that would let them
+   inflate their own rating); for website bookings, trekkers upload evidence for moderators.
 
 ### Onboarding and verification
 
@@ -239,7 +256,10 @@ Send businesses to `/list-with-us`: it explains what they get, the documents nee
 
 **Trekking companies**
 
-1. They register (staff get an email at the support address; the company gets its next steps).
+1. They register with their business details and accept the operator terms (staff get an email at
+   the support address; the company gets its next steps). Companies that registered before the terms
+   existed accept them from the profile form; **Request verification** needs the business details
+   and accepted terms.
 2. On the **Verification** tab they upload documents to a private bucket that only their own admins
    and staff can read: a state tourism registration certificate, a GST or company/LLP/Udyam
    registration, and trek leader certificates (insurance and cancellation policy are optional).
@@ -251,8 +271,8 @@ Send businesses to `/list-with-us`: it explains what they get, the documents nee
 4. **Verified** cannot be ticked until the three required checks are saved, and a required check
    cannot be removed from a verified company. The database enforces both
    (`supabase/migrations/20261215120000_operator_onboarding.sql`), not just the screen.
-5. Ticking **Listed** or **Verified** emails the company. If it later changes its licence details
-   or name, the badge is removed automatically, the licence and identity checks are cleared, and
+5. Ticking **Listed** or **Verified** emails the company. If it later changes its licence details,
+   name or registered business name, the badge is removed automatically, the licence and identity checks are cleared, and
    staff are emailed to check again. Verifying locks the documents on file: the company cannot delete
    them, even after losing the badge (staff can).
 
@@ -273,9 +293,11 @@ Ministry of Tourism approval or ATOAI membership is a bonus, not a requirement.
 
 ### Booking and payments
 
-**While online booking is off** (production without Razorpay keys), departures show **Contact
-operator** instead of Book. It leads to a "How to book" section on the operator's page with their
-website and contact email, and old `/book/...` links redirect there.
+Most operators are booked on their own website or by contact (see [Operators](#operators)); then
+Trekkerz takes no payment. The steps below apply only to operators that chose **On Trekkerz**, and
+only while online booking is on. **While online booking is off** (production without Razorpay
+keys), those operators show **Contact operator** too, and `/book/...` links for any operator that
+is not booked on Trekkerz redirect to its "How to book" section.
 
 1. A trekker picks a departure from a verified operator and fills in trekkers, contact and an
    emergency contact. The database prices the booking and holds the seats for 15 minutes.
@@ -336,7 +358,9 @@ the page needs in the browser's Cache Storage. `/offline` lists saved treks and 
   functions for multi-step changes, and per-user daily rate limits. The UI only hides what a user
   cannot do anyway. `npm run test:db` checks these rules as each role.
 - **Secrets stay on the server.** `SUPABASE_SECRET_KEY` is used only in `src/lib/supabase/admin.ts`
-  (`server-only`), to confirm payments after Razorpay's signature has been checked.
+  (`server-only`), to confirm payments after Razorpay's signature has been checked and to record
+  outbound clicks. The click functions accept calls only from that key, because the visitor hash
+  is salted with `CLICK_HASH_SALT` on the server; a browser could otherwise send made-up hashes.
   `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RESEND_API_KEY` are server-only too.
 - **Headers** (`next.config.ts`): a Content Security Policy that allows scripts only from this site
   and Razorpay Checkout, and connections only to Supabase, the map tile host and Razorpay;
@@ -350,8 +374,8 @@ the page needs in the browser's Cache Storage. `/offline` lists saved treks and 
 
 | Command | What it covers | Needs |
 | --- | --- | --- |
-| `npm run check` | Type check, lint, and 164 unit tests (pricing, ranking, Next Trek scoring, GPX, offline, filters, validation…) | nothing |
-| `npm run test:db` | 37 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded development database (never production) |
+| `npm run check` | Type check, lint, and 171 unit tests (pricing, ranking, Next Trek scoring, GPX, offline, filters, validation…) | nothing |
+| `npm run test:db` | 41 tests of RLS policies, triggers and functions, signed in as each seeded role | a seeded development database (never production) |
 | `npm run test:e2e` | Playwright on a Pixel 7 viewport: the five definition-of-done flows, and an axe accessibility scan (WCAG 2.1 AA; fails on serious or critical issues) of public, member, operator and admin pages | a seeded database and `DEV_LOGIN_ENABLED=true` |
 
 **On GitHub** (see [CONTRIBUTING.md](./CONTRIBUTING.md) for the branch and review workflow):
@@ -550,7 +574,7 @@ activation.
 
 - [x] Business details in `src/lib/legal/company.ts`: Kush Mehta (sole proprietor), Hyderabad address, grievance officer, Hyderabad jurisdiction, and `support@`, `privacy@` and `grievance@trekkerz.in` (forwarded by ImprovMX). Update the name and address when a company is registered.
 - [ ] Have a lawyer review the Terms, Privacy and Cancellation and refund pages (`src/lib/legal/content.ts`), including DPDP Act 2023 compliance and the 18+ age limit.
-- [ ] Agree written contracts with operators: commission (default 10%), cancellation terms, how and when you pay them their share. Payments land in your Razorpay account and payouts are manual today; consider Razorpay Route for automatic split settlements.
+- [ ] Have a lawyer review the operator terms (`/operator-terms`). Operators booked on their own website or by contact need nothing more; before any operator takes bookings **On Trekkerz**, agree a written contract: commission (default 10%), cancellation terms, how and when you pay them their share. Payments land in your Razorpay account and payouts are manual today; consider Razorpay Route for automatic split settlements.
 - [ ] Ask a chartered accountant about GST on commission, GST TCS and income-tax TDS (section 194-O) obligations for e-commerce operators, and invoicing.
 - [ ] Decide who handles refunds: paid bookings flagged for a refund appear at `/admin/operators`; refunds are issued from the Razorpay dashboard.
 

@@ -13,7 +13,7 @@ export const company = {
   // Working days within which an approved refund is sent to Razorpay.
   refundProcessingDays: 7,
   // ISO date of the last change to the policies.
-  policiesUpdated: '2026-12-15',
+  policiesUpdated: '2026-12-18',
 };
 
 export type Company = typeof company;

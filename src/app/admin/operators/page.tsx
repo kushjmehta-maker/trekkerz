@@ -44,10 +44,12 @@ async function Operators() {
   const user = await getCurrentUser();
   const isAdmin = Boolean(user && hasRole(user.roles, 'admin'));
   const supabase = await createClient();
-  const [operators, attention, documents, checks] = await Promise.all([
+  const [operators, attention, documents, checks, clicks, departureLinks] = await Promise.all([
     supabase
       .from('operators')
-      .select('id, slug, name, website, licence_info, contact_email, verified, verified_at, verification_requested_at, listed, sponsored, commission_bps, created_at')
+      .select(
+        'id, slug, name, website, licence_info, contact_email, legal_name, business_address, contact_phone, terms_accepted_at, terms_version, booking_method, booking_url, verified, verified_at, verification_requested_at, listed, sponsored, commission_bps, created_at',
+      )
       .order('created_at', { ascending: false })
       .limit(500),
     supabase
@@ -57,7 +59,15 @@ async function Operators() {
       .order('created_at', { ascending: false }),
     supabase.from('operator_documents').select('id, operator_id, kind, file_name, file_path, created_at').order('created_at', { ascending: false }),
     supabase.from('operator_verification_checks').select('operator_id, check_key, note, checked_by, checked_at'),
+    supabase.rpc('operator_click_totals', { p_days: 30 }),
+    supabase
+      .from('batches')
+      .select('id, operator_id, booking_url, start_date, treks(name)')
+      .not('booking_url', 'is', null)
+      .gte('start_date', new Date().toISOString().slice(0, 10))
+      .order('start_date'),
   ]);
+  const clicksByOperator = new Map((clicks.data ?? []).map((c) => [c.operator_id, Number(c.clicks)]));
 
   const docs = documents.data ?? [];
   const { data: signed } = docs.length
@@ -135,6 +145,55 @@ async function Operators() {
                   <dt className="inline text-muted-foreground">{t('admin.operators.licence')}: </dt>
                   <dd className="inline">{op.licence_info ?? t('admin.operators.noLicence')}</dd>
                 </div>
+                <div className="sm:col-span-2">
+                  <dt className="inline text-muted-foreground">{t('admin.operators.business')}: </dt>
+                  <dd className="inline">
+                    {[op.legal_name, op.business_address, op.contact_phone].filter(Boolean).join(' · ') || t('admin.operators.noBusiness')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline text-muted-foreground">{t('admin.operators.terms')}: </dt>
+                  <dd className="inline">
+                    {op.terms_accepted_at
+                      ? t('admin.operators.termsAccepted', { date: formatDate(op.terms_accepted_at), version: op.terms_version ?? '–' })
+                      : t('admin.operators.termsMissing')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline text-muted-foreground">{t('admin.operators.booking')}: </dt>
+                  <dd className="inline break-all">
+                    {t(`bookingMethod.options.${op.booking_method}.label`)}
+                    {op.booking_method === 'website' && op.booking_url ? (
+                      <>
+                        {' · '}
+                        <a href={op.booking_url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-4">
+                          {op.booking_url}
+                        </a>
+                        {' · '}
+                        {t('admin.operators.clicks', { count: clicksByOperator.get(op.id) ?? 0 })}
+                      </>
+                    ) : null}
+                  </dd>
+                </div>
+                {(departureLinks.data ?? []).some((b) => b.operator_id === op.id) ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-foreground">{t('admin.operators.departureLinks')}:</dt>
+                    <dd>
+                      <ul className="space-y-0.5">
+                        {(departureLinks.data ?? [])
+                          .filter((b) => b.operator_id === op.id)
+                          .map((b) => (
+                            <li key={b.id} className="break-all">
+                              {b.treks?.name}, {formatDate(b.start_date)}:{' '}
+                              <a href={b.booking_url ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-4">
+                                {b.booking_url}
+                              </a>
+                            </li>
+                          ))}
+                      </ul>
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
 
               <section aria-labelledby={`docs-${op.id}`} className="space-y-2">

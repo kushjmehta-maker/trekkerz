@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { registerOperator, updateOperatorProfile, type OperatorFormState } from '@/app/operator/actions';
 import { FieldError } from '@/components/common/field-error';
@@ -8,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { OPERATOR_TERMS_VERSION } from '@/lib/legal/operator-terms-version.mts';
 
 export interface OperatorProfileValues {
   name: string;
@@ -16,7 +19,16 @@ export interface OperatorProfileValues {
   website: string;
   licenceInfo: string;
   contactEmail: string;
+  legalName: string;
+  businessAddress: string;
+  contactPhone: string;
   regionIds: string[];
+}
+
+/** When the operator last accepted the operator terms, if ever. */
+export interface TermsAcceptance {
+  acceptedAt: string;
+  version: string;
 }
 
 export function OperatorProfileForm({
@@ -24,11 +36,13 @@ export function OperatorProfileForm({
   operatorId,
   regions,
   initial,
+  terms = null,
 }: {
   mode: 'register' | 'edit';
   operatorId?: string;
   regions: { id: string; name: string }[];
   initial: OperatorProfileValues;
+  terms?: TermsAcceptance | null;
 }) {
   const [state, action, pending] = useActionState<OperatorFormState, FormData>(
     mode === 'register' ? registerOperator : updateOperatorProfile,
@@ -42,7 +56,15 @@ export function OperatorProfileForm({
   const describedBy = (field: string, hint?: string) =>
     [errors[field] ? `op-${field}-error` : null, hint].filter(Boolean).join(' ') || undefined;
 
-  const text = (field: 'name' | 'website' | 'contactEmail', label: string, extra: React.ComponentProps<typeof Input>, hint?: string) => (
+  const termsCurrent = terms?.version === OPERATOR_TERMS_VERSION;
+  const termsChecked = state.status === 'error' ? echoed?.acceptTerms === 'on' : false;
+
+  const text = (
+    field: 'name' | 'website' | 'contactEmail' | 'legalName' | 'contactPhone',
+    label: string,
+    extra: React.ComponentProps<typeof Input>,
+    hint?: string,
+  ) => (
     <div className="space-y-2">
       <Label htmlFor={`op-${field}`}>{label}</Label>
       <Input
@@ -110,6 +132,30 @@ export function OperatorProfileForm({
         <FieldError id="op-licenceInfo-error" message={errors.licenceInfo} />
       </div>
 
+      <fieldset className="space-y-4 rounded-lg border p-4" aria-describedby="op-business-intro">
+        <legend className="px-1 text-sm font-medium">{t('operator.businessTitle')}</legend>
+        <p id="op-business-intro" className="text-sm text-muted-foreground">
+          {t('operator.businessIntro')}
+        </p>
+        {text('legalName', t('operator.legalName'), { maxLength: 200, required: true }, t('operator.legalNameHint'))}
+        <div className="space-y-2">
+          <Label htmlFor="op-businessAddress">{t('operator.businessAddress')}</Label>
+          <Textarea
+            id="op-businessAddress"
+            name="businessAddress"
+            rows={2}
+            maxLength={500}
+            required
+            autoComplete="street-address"
+            defaultValue={value('businessAddress')}
+            aria-invalid={Boolean(errors.businessAddress)}
+            aria-describedby={describedBy('businessAddress')}
+          />
+          <FieldError id="op-businessAddress-error" message={errors.businessAddress} />
+        </div>
+        {text('contactPhone', t('operator.contactPhone'), { type: 'tel', inputMode: 'tel', maxLength: 20, required: true, autoComplete: 'tel' }, t('operator.contactPhoneHint'))}
+      </fieldset>
+
       <fieldset className="space-y-2" aria-describedby={errors.regionIds ? 'op-regionIds-error' : undefined}>
         <legend className="text-sm font-medium">{t('operator.regions')}</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-2" key={selectedRegions.join(',')}>
@@ -128,6 +174,42 @@ export function OperatorProfileForm({
         </div>
         <FieldError id="op-regionIds-error" message={errors.regionIds} />
       </fieldset>
+
+      {mode === 'edit' && termsCurrent && terms ? (
+        <p className="text-sm text-muted-foreground">
+          {t('operator.termsAccepted', { version: terms.version, date: formatDate(terms.acceptedAt) })}{' '}
+          <Link href="/operator-terms" target="_blank" className="text-primary underline underline-offset-4">
+            {t('operator.readTerms')}
+            <span className="sr-only"> {t('common.newTab')}</span>
+          </Link>
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {mode === 'edit' ? (
+            <p className="text-sm font-medium" id="op-terms-note">
+              {terms ? t('operator.termsNew') : t('operator.termsNeeded')}
+            </p>
+          ) : null}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              value="on"
+              defaultChecked={termsChecked}
+              required={mode === 'register'}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              aria-invalid={Boolean(errors.acceptTerms)}
+              aria-describedby={errors.acceptTerms ? 'op-acceptTerms-error' : undefined}
+            />
+            <span>{t('operator.acceptTerms')}</span>
+          </label>
+          <Link href="/operator-terms" target="_blank" className="inline-block text-sm text-primary underline-offset-4 hover:underline">
+            {t('operator.readTerms')}
+            <span className="sr-only"> {t('common.newTab')}</span>
+          </Link>
+          <FieldError id="op-acceptTerms-error" message={errors.acceptTerms} />
+        </div>
+      )}
 
       <Button type="submit" disabled={pending}>
         {pending ? t('operator.saving') : mode === 'register' ? t('operator.registerSubmit') : t('operator.save')}

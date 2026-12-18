@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const OPERATORS = {
   benefits: ['page', 'ranking', 'badge', 'contact'],
-  needs: ['tourism', 'identity', 'leaders', 'helpful'],
+  needs: ['tourism', 'identity', 'leaders', 'business', 'helpful'],
   steps: ['register', 'upload', 'safety', 'request'],
 } as const;
 const GEAR = {

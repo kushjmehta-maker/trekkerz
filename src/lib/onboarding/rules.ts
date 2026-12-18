@@ -50,10 +50,14 @@ export function missingChecks(ticked: readonly string[]): OperatorCheck[] {
   return REQUIRED_OPERATOR_CHECKS.filter((key) => !have.has(key));
 }
 
-export type OnboardingStep = 'profile' | 'documents' | 'safety' | 'departures' | 'verification';
+export type OnboardingStep = 'profile' | 'terms' | 'documents' | 'safety' | 'departures' | 'verification';
 
 export interface OnboardingState {
   licenceInfo: string | null;
+  /** Registered business name, address and customer care phone are all filled in. */
+  businessDetails: boolean;
+  /** The current version of the operator terms is accepted. */
+  termsAccepted: boolean;
   documentKinds: readonly string[];
   safetyDisclosed: number;
   safetyTotal: number;
@@ -65,7 +69,8 @@ export interface OnboardingState {
 /** The getting-started checklist on the operator overview, in order. */
 export function onboardingSteps(state: OnboardingState): Array<{ step: OnboardingStep; done: boolean }> {
   return [
-    { step: 'profile', done: (state.licenceInfo?.trim().length ?? 0) >= 5 },
+    { step: 'profile', done: (state.licenceInfo?.trim().length ?? 0) >= 5 && state.businessDetails },
+    { step: 'terms', done: state.termsAccepted },
     { step: 'documents', done: missingDocuments(state.documentKinds).length === 0 },
     { step: 'safety', done: state.safetyTotal > 0 && state.safetyDisclosed === state.safetyTotal },
     { step: 'departures', done: state.upcomingDepartures > 0 },

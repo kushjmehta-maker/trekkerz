@@ -1,6 +1,6 @@
-import { clientIp, isBot, outboundUrl, visitorHash } from '@/lib/gear/outbound';
+import { clientIp, isBot, outboundUrl, signedInUserId, visitorHash } from '@/lib/gear/outbound';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createPublicClient } from '@/lib/supabase/public';
-import { createClient } from '@/lib/supabase/server';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -25,14 +25,15 @@ export async function GET(request: Request, ctx: RouteContext<'/api/out/[partner
   const trekId = trekParam && UUID.test(trekParam) ? trekParam : null;
   const userAgent = request.headers.get('user-agent');
 
-  if (!isBot(userAgent)) {
+  // Only the server records clicks (with the secret key): the visitor hash uses a server-side salt.
+  const admin = createAdminClient();
+  if (admin && !isBot(userAgent)) {
     try {
-      // The cookie-aware client records the signed-in user, if any; anonymous clicks are fine too.
-      const supabase = await createClient();
       const day = new Date().toISOString().slice(0, 10);
-      const { error } = await supabase.rpc('record_gear_click', {
+      const { error } = await admin.rpc('record_gear_click', {
         p_partner_id: partnerId,
         p_trek_id: trekId ?? undefined,
+        p_user_id: (await signedInUserId()) ?? undefined,
         p_visitor_hash: visitorHash(clientIp(request.headers), userAgent ?? '', day, process.env.CLICK_HASH_SALT ?? ''),
       });
       if (error) console.error('record_gear_click failed', { code: error.code });

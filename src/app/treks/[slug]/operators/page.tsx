@@ -89,8 +89,10 @@ async function Content({ params }: { params: PageProps<'/treks/[slug]/operators'
                 </h3>
                 <BatchList
                   batches={offer.batches}
+                  operatorId={offer.operator.id}
                   operatorName={offer.operator.name}
                   verified={offer.operator.verified}
+                  bookingMethod={offer.operator.bookingMethod}
                   onlineBooking={onlineBookingEnabled()}
                   contactHref={`/operators/${offer.operator.slug}#contact`}
                   showTrek={false}

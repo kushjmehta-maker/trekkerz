@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import type { Tier } from '@/lib/auth/roles';
+import type { BookingMethod } from '@/lib/booking/cta';
 import type { Money } from '@/lib/money';
 import { rankOperators, type SafetyDisclosure } from '@/lib/operators/disclosure';
 import type { Database } from '@/lib/supabase/database.types';
@@ -14,9 +15,13 @@ export interface OperatorSummary {
   name: string;
   description: string | null;
   website: string | null;
-  /** Shown on the operator's page so trekkers can contact them while online booking is off. */
+  /** Shown on the operator's page so trekkers can contact them directly. */
   contactEmail: string | null;
   licenceInfo: string | null;
+  /** How trekkers book: on the operator's website, by contacting it, or on Trekkerz. */
+  bookingMethod: BookingMethod;
+  /** Registered business details, shown before booking as the e-commerce rules require. */
+  business: { legalName: string | null; address: string | null; phone: string | null };
   verified: boolean;
   /** Paid placement. Shown as a label only; never used for ordering. */
   sponsored: boolean;
@@ -39,6 +44,8 @@ export interface PublicBatch {
   seatsLeft: number;
   seatsTotal: number;
   status: BatchStatus;
+  /** The departure's own page on the operator's website, if it has one. */
+  bookingUrl: string | null;
 }
 
 export interface OperatorReview {
@@ -67,6 +74,7 @@ export interface TrekOperatorOffer {
 }
 
 const OPERATOR_COLUMNS = `id, slug, name, description, website, contact_email, licence_info, verified, sponsored, is_sample, rating_cache, rating_count,
+  booking_method, legal_name, business_address, contact_phone,
   operator_regions(regions(name, slug)),
   operator_safety(trekkers_per_guide, max_batch_size, leader_certifications, carries_oxygen, carries_sat_phone,
     first_aid_level, insurance_included, cancellation_policy, updated_at)`;
@@ -79,6 +87,10 @@ interface OperatorRow {
   website: string | null;
   contact_email: string | null;
   licence_info: string | null;
+  booking_method: BookingMethod;
+  legal_name: string | null;
+  business_address: string | null;
+  contact_phone: string | null;
   verified: boolean;
   sponsored: boolean;
   is_sample: boolean;
@@ -122,6 +134,8 @@ function toSummary(row: OperatorRow): OperatorSummary {
     website: row.website,
     contactEmail: row.contact_email,
     licenceInfo: row.licence_info,
+    bookingMethod: row.booking_method,
+    business: { legalName: row.legal_name, address: row.business_address, phone: row.contact_phone },
     verified: row.verified,
     sponsored: row.sponsored,
     isSample: row.is_sample,
@@ -134,7 +148,8 @@ function toSummary(row: OperatorRow): OperatorSummary {
   };
 }
 
-const BATCH_COLUMNS = 'id, operator_id, trek_id, start_date, end_date, price_minor, currency, seats_left, seats_total, status, treks!inner(slug, name, status)';
+const BATCH_COLUMNS =
+  'id, operator_id, trek_id, start_date, end_date, price_minor, currency, seats_left, seats_total, status, booking_url, treks!inner(slug, name, status)';
 
 interface BatchRowData {
   id: string;
@@ -147,6 +162,7 @@ interface BatchRowData {
   seats_left: number;
   seats_total: number;
   status: BatchStatus;
+  booking_url: string | null;
   treks: { slug: string; name: string };
 }
 
@@ -163,6 +179,7 @@ function toBatch(row: BatchRowData): PublicBatch {
     seatsLeft: row.seats_left,
     seatsTotal: row.seats_total,
     status: row.status,
+    bookingUrl: row.booking_url,
   };
 }
 

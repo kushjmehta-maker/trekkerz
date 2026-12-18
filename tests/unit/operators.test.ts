@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { disclosedCount, EMPTY_SAFETY, rankOperators, type SafetyDisclosure } from '@/lib/operators/disclosure';
 import { ratingSummary, safetyValue } from '@/lib/operators/format';
-import { batchSchema, batchUpdateSchema, operatorProfileSchema, reviewSchema, safetySchema } from '@/lib/validation/operator';
+import {
+  batchSchema,
+  batchUpdateSchema,
+  bookingMethodSchema,
+  operatorProfileSchema,
+  operatorRegistrationSchema,
+  reviewSchema,
+  safetySchema,
+} from '@/lib/validation/operator';
 
 const REGION = '49642094-7112-40e6-8b5f-4167be287381';
+const business = { legalName: 'Himalayan Steps LLP', businessAddress: '12 Rajpur Road, Dehradun 248001', contactPhone: '+91 98765 43210' };
 const ID = '55609f5a-2deb-46a9-b123-d7fd92016d2d';
 const full: SafetyDisclosure = {
   trekkersPerGuide: 6,
@@ -74,18 +83,72 @@ describe('operator validation', () => {
       website: 'https://example.com',
       licenceInfo: ' Reg. no. 1234, Uttarakhand Tourism Development Board ',
       contactEmail: 'ops@example.com',
+      ...business,
       regionIds: [REGION],
     });
-    expect(ok).toMatchObject({ name: 'Himalayan Steps', description: null, licenceInfo: 'Reg. no. 1234, Uttarakhand Tourism Development Board' });
+    expect(ok).toMatchObject({
+      name: 'Himalayan Steps',
+      description: null,
+      licenceInfo: 'Reg. no. 1234, Uttarakhand Tourism Development Board',
+      legalName: 'Himalayan Steps LLP',
+      acceptTerms: false,
+    });
     const bad = operatorProfileSchema.safeParse({
       name: 'X',
       description: '',
       website: 'javascript:alert(1)',
       licenceInfo: '',
       contactEmail: 'nope',
+      legalName: ' ',
+      businessAddress: 'Dehradun',
+      contactPhone: '12345',
       regionIds: [],
     });
-    expect(bad.error?.issues.map((i) => i.path[0])).toEqual(['name', 'website', 'licenceInfo', 'contactEmail', 'regionIds']);
+    expect(bad.error?.issues.map((i) => i.path[0])).toEqual([
+      'name',
+      'website',
+      'licenceInfo',
+      'contactEmail',
+      'legalName',
+      'businessAddress',
+      'contactPhone',
+      'regionIds',
+    ]);
+  });
+
+  it('needs the operator terms to register, and a customer care number the database accepts', () => {
+    const profile = {
+      name: 'Himalayan Steps',
+      description: '',
+      website: '',
+      licenceInfo: 'Reg. no. 1234, UTDB',
+      contactEmail: 'ops@example.com',
+      ...business,
+      regionIds: [REGION],
+    };
+    expect(operatorRegistrationSchema.safeParse(profile).error?.issues.map((i) => i.path[0])).toEqual(['acceptTerms']);
+    expect(operatorRegistrationSchema.parse({ ...profile, acceptTerms: 'on' }).acceptTerms).toBe(true);
+    const phone = (contactPhone: string) => operatorProfileSchema.safeParse({ ...profile, contactPhone }).success;
+    expect(phone('0135-2345678')).toBe(true);
+    // The database requires a digit first (after an optional +).
+    expect(phone('(0135) 2345678')).toBe(false);
+    expect(phone('call us')).toBe(false);
+  });
+
+  it('needs an https booking page for website bookings', () => {
+    expect(bookingMethodSchema.parse({ bookingMethod: 'contact', bookingUrl: '' })).toEqual({ bookingMethod: 'contact', bookingUrl: null });
+    expect(bookingMethodSchema.parse({ bookingMethod: 'website', bookingUrl: ' https://example.com/treks ' }).bookingUrl).toBe(
+      'https://example.com/treks',
+    );
+    const field = (values: Record<string, string>) => bookingMethodSchema.safeParse(values).error?.issues.map((i) => i.path[0]);
+    expect(field({ bookingMethod: 'website', bookingUrl: '' })).toEqual(['bookingUrl']);
+    expect(field({ bookingMethod: 'website', bookingUrl: 'http://example.com/treks' })).toEqual(['bookingUrl']);
+    expect(field({ bookingMethod: 'paypal', bookingUrl: '' })).toEqual(['bookingMethod']);
+    // Links are normalised to what the database accepts (https://, no spaces) instead of failing there.
+    const stored = (bookingUrl: string) => bookingMethodSchema.parse({ bookingMethod: 'website', bookingUrl }).bookingUrl;
+    expect(stored('HTTPS://Example.com/book')).toBe('https://example.com/book');
+    expect(stored('https://example.com/a b')).toBe('https://example.com/a%20b');
+    for (const url of [stored('https:example.com'), stored('https:\\\\example.com')]) expect(url).toMatch(/^https:\/\/\S+$/);
   });
 
   it('maps tri-state safety answers to true, false or null', () => {
@@ -126,6 +189,8 @@ describe('operator validation', () => {
     expect(fields({ priceRupees: '12500.50' })).toEqual(['priceRupees']);
     expect(fields({ priceRupees: '50' })).toEqual(['priceRupees']);
     expect(fields({ seatsTotal: '0' })).toEqual(['seatsTotal']);
+    expect(fields({ bookingUrl: 'http://example.com/dates' })).toEqual(['bookingUrl']);
+    expect(schema.parse({ trekId: ID, startDate: '2026-06-10', endDate: '2026-06-15', priceRupees: '12500', seatsTotal: '16', bookingUrl: '' }).bookingUrl).toBeNull();
     expect(batchUpdateSchema.safeParse({ batchId: ID, priceRupees: '9000', seatsTotal: '12', status: 'deleted' }).success).toBe(false);
   });
 

@@ -36,3 +36,14 @@ export function visitorHash(ip: string, userAgent: string, day: string, salt: st
 export function clientIp(headers: Headers): string {
   return headers.get('x-forwarded-for')?.split(',')[0]?.trim() || headers.get('x-real-ip') || 'unknown';
 }
+
+/** The signed-in visitor's id from the session cookie, if any; clicks are recorded with it. */
+export async function signedInUserId(): Promise<string | null> {
+  try {
+    const { createClient } = await import('@/lib/supabase/server');
+    const { data } = await (await createClient()).auth.getClaims();
+    return data?.claims?.sub ?? null;
+  } catch {
+    return null;
+  }
+}
