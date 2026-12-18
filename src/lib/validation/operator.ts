@@ -40,13 +40,23 @@ export const OPERATOR_PROFILE_FIELDS = [
   'acceptTerms',
 ] as const;
 
-/** Optional https:// link (an operator's booking page); empty means none. Mirrors the database check. */
+/**
+ * Optional https:// link (an operator's booking page); empty means none. Normalised first (so
+ * "HTTPS://Example.com/a b" is stored as "https://example.com/a%20b"), then held to the same rule
+ * as the database check: https:// and no whitespace.
+ */
 const httpsUrl = z
   .string()
   .trim()
   .default('')
   .transform((v) => (v === '' ? null : v))
-  .pipe(z.url({ protocol: /^https$/, error: t('validation.bookingUrl') }).max(500, t('validation.bookingUrl')).nullable());
+  .pipe(
+    z
+      .url({ protocol: /^https$/, normalize: true, abort: true, error: t('validation.bookingUrl') })
+      .regex(/^https:\/\/\S+$/, t('validation.bookingUrl'))
+      .max(500, t('validation.bookingUrl'))
+      .nullable(),
+  );
 
 /** Customer care number shown publicly. Mirrors the database check on operators.contact_phone. */
 const businessPhone = z

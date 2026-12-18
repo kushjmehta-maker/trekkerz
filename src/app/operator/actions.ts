@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { canManageOperator } from '@/lib/auth/roles';
 import { getCurrentUser } from '@/lib/auth/session';
 import { databaseMessage } from '@/lib/data/errors';
+import { formatDate } from '@/lib/format';
 import { profileTag, tags } from '@/lib/data/tags';
 import { t } from '@/lib/i18n';
 import { bookingMethodOptions } from '@/lib/booking/cta';
@@ -49,6 +50,30 @@ async function managedOperator(formData: FormData) {
   const supabase = await createClient();
   const { data } = await supabase.from('operators').select('id, slug').eq('id', operatorId).maybeSingle();
   return data ? { user, supabase, operator: data } : null;
+}
+
+/**
+ * A departure's own link takes precedence over the operator's booking page, so staff hear about
+ * it like they do about the operator's link (listed companies only).
+ */
+async function notifyDepartureLink(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  operatorId: string,
+  batchId: string,
+  url: string,
+) {
+  const [{ data: op }, { data: batch }] = await Promise.all([
+    supabase.from('operators').select('name, listed, booking_method, contact_email').eq('id', operatorId).single(),
+    supabase.from('batches').select('start_date, treks(name)').eq('id', batchId).single(),
+  ]);
+  if (!op?.listed) return;
+  await notifyBookingLinkChanged({
+    name: op.name,
+    method: op.booking_method,
+    url,
+    contactEmail: op.contact_email,
+    departure: batch ? `${batch.treks?.name ?? ''}, ${formatDate(batch.start_date)}` : undefined,
+  });
 }
 
 function invalidateOperator(slug: string) {
@@ -257,21 +282,26 @@ export async function createBatch(_prev: OperatorFormState, formData: FormData):
     .maybeSingle();
   if (!trek) return { status: 'error', fieldErrors: { trekId: t('operator.chooseTrek') }, values };
 
-  const { error } = await supabase.from('batches').insert({
-    operator_id: operator.id,
-    trek_id: parsed.data.trekId,
-    start_date: parsed.data.startDate,
-    end_date: parsed.data.endDate,
-    price_minor: parsed.data.priceRupees,
-    currency: 'INR',
-    seats_total: parsed.data.seatsTotal,
-    seats_left: parsed.data.seatsTotal,
-    booking_url: parsed.data.bookingUrl,
-  });
-  if (error) {
-    console.error('createBatch failed', { code: error.code });
-    return { status: 'error', message: databaseMessage(error, t('operator.saveFailed')), values };
+  const { data: created, error } = await supabase
+    .from('batches')
+    .insert({
+      operator_id: operator.id,
+      trek_id: parsed.data.trekId,
+      start_date: parsed.data.startDate,
+      end_date: parsed.data.endDate,
+      price_minor: parsed.data.priceRupees,
+      currency: 'INR',
+      seats_total: parsed.data.seatsTotal,
+      seats_left: parsed.data.seatsTotal,
+      booking_url: parsed.data.bookingUrl,
+    })
+    .select('id')
+    .single();
+  if (error || !created) {
+    console.error('createBatch failed', { code: error?.code });
+    return { status: 'error', message: error ? databaseMessage(error, t('operator.saveFailed')) : t('operator.saveFailed'), values };
   }
+  if (parsed.data.bookingUrl) await notifyDepartureLink(supabase, operator.id, created.id, parsed.data.bookingUrl);
 
   updateTag(tags.batches);
   invalidateOperator(operator.slug);
@@ -288,6 +318,7 @@ export async function updateBatch(_prev: OperatorFormState, formData: FormData):
   if (!parsed.success) return { status: 'error', fieldErrors: fieldErrors(parsed.error.issues), values };
 
   const { supabase, operator } = ctx;
+  const { data: before } = await supabase.from('batches').select('booking_url').eq('id', parsed.data.batchId).eq('operator_id', operator.id).maybeSingle();
   // seats_left is recalculated by the guard_batch trigger from the seats already taken.
   const { data, error } = await supabase
     .from('batches')
@@ -302,6 +333,10 @@ export async function updateBatch(_prev: OperatorFormState, formData: FormData):
     .select('id');
   if (error || !data?.length) {
     return { status: 'error', message: error ? databaseMessage(error, t('operator.saveFailed')) : t('operator.saveFailed'), values };
+  }
+
+  if (parsed.data.bookingUrl && parsed.data.bookingUrl !== before?.booking_url) {
+    await notifyDepartureLink(supabase, operator.id, parsed.data.batchId, parsed.data.bookingUrl);
   }
 
   updateTag(tags.batches);

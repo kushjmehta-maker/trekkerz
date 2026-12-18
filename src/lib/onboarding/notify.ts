@@ -105,7 +105,14 @@ export async function notifyLicenceChanged(input: { name: string; licenceInfo: s
 }
 
 /** Sent when a listed company changes how trekkers book it, so staff can check the new link. */
-export async function notifyBookingLinkChanged(input: { name: string; method: string; url: string | null; contactEmail: string | null }) {
+export async function notifyBookingLinkChanged(input: {
+  name: string;
+  method: string;
+  url: string | null;
+  contactEmail: string | null;
+  /** Set when the link belongs to one departure ("Trek, date"); it then takes precedence. */
+  departure?: string;
+}) {
   await sendAll(
     [staffInbox()],
     noticeEmail({
@@ -113,6 +120,7 @@ export async function notifyBookingLinkChanged(input: { name: string; method: st
       title: t('onboardingEmails.bookingChangedTitle', { name: input.name }),
       rows: [
         [t('onboardingEmails.bookingMethod'), t(`bookingMethod.options.${input.method as 'website' | 'contact' | 'trekkerz'}.label`)],
+        ...(input.departure ? [[t('onboardingEmails.departure'), input.departure] as [string, string]] : []),
         [t('onboardingEmails.bookingUrl'), input.url ?? '–'],
       ],
       paragraphs: [t('onboardingEmails.bookingChangedBody')],

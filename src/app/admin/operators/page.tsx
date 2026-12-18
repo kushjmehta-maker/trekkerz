@@ -44,9 +44,7 @@ async function Operators() {
   const user = await getCurrentUser();
   const isAdmin = Boolean(user && hasRole(user.roles, 'admin'));
   const supabase = await createClient();
-  const since = new Date();
-  since.setUTCDate(since.getUTCDate() - 30);
-  const [operators, attention, documents, checks, clicks] = await Promise.all([
+  const [operators, attention, documents, checks, clicks, departureLinks] = await Promise.all([
     supabase
       .from('operators')
       .select(
@@ -61,10 +59,15 @@ async function Operators() {
       .order('created_at', { ascending: false }),
     supabase.from('operator_documents').select('id, operator_id, kind, file_name, file_path, created_at').order('created_at', { ascending: false }),
     supabase.from('operator_verification_checks').select('operator_id, check_key, note, checked_by, checked_at'),
-    supabase.from('operator_clicks').select('operator_id').gte('created_at', since.toISOString()).limit(10_000),
+    supabase.rpc('operator_click_totals', { p_days: 30 }),
+    supabase
+      .from('batches')
+      .select('id, operator_id, booking_url, start_date, treks(name)')
+      .not('booking_url', 'is', null)
+      .gte('start_date', new Date().toISOString().slice(0, 10))
+      .order('start_date'),
   ]);
-  const clicksByOperator = new Map<string, number>();
-  for (const c of clicks.data ?? []) clicksByOperator.set(c.operator_id, (clicksByOperator.get(c.operator_id) ?? 0) + 1);
+  const clicksByOperator = new Map((clicks.data ?? []).map((c) => [c.operator_id, Number(c.clicks)]));
 
   const docs = documents.data ?? [];
   const { data: signed } = docs.length
@@ -172,6 +175,25 @@ async function Operators() {
                     ) : null}
                   </dd>
                 </div>
+                {(departureLinks.data ?? []).some((b) => b.operator_id === op.id) ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-foreground">{t('admin.operators.departureLinks')}:</dt>
+                    <dd>
+                      <ul className="space-y-0.5">
+                        {(departureLinks.data ?? [])
+                          .filter((b) => b.operator_id === op.id)
+                          .map((b) => (
+                            <li key={b.id} className="break-all">
+                              {b.treks?.name}, {formatDate(b.start_date)}:{' '}
+                              <a href={b.booking_url ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-4">
+                                {b.booking_url}
+                              </a>
+                            </li>
+                          ))}
+                      </ul>
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
 
               <section aria-labelledby={`docs-${op.id}`} className="space-y-2">

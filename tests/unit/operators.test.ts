@@ -144,6 +144,11 @@ describe('operator validation', () => {
     expect(field({ bookingMethod: 'website', bookingUrl: '' })).toEqual(['bookingUrl']);
     expect(field({ bookingMethod: 'website', bookingUrl: 'http://example.com/treks' })).toEqual(['bookingUrl']);
     expect(field({ bookingMethod: 'paypal', bookingUrl: '' })).toEqual(['bookingMethod']);
+    // Links are normalised to what the database accepts (https://, no spaces) instead of failing there.
+    const stored = (bookingUrl: string) => bookingMethodSchema.parse({ bookingMethod: 'website', bookingUrl }).bookingUrl;
+    expect(stored('HTTPS://Example.com/book')).toBe('https://example.com/book');
+    expect(stored('https://example.com/a b')).toBe('https://example.com/a%20b');
+    for (const url of [stored('https:example.com'), stored('https:\\\\example.com')]) expect(url).toMatch(/^https:\/\/\S+$/);
   });
 
   it('maps tri-state safety answers to true, false or null', () => {

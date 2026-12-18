@@ -49,7 +49,7 @@ direction; content edits for the live site are made on https://trekkerz.in itsel
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` locally; your domain in production | auth email links, metadata |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > API Keys | app |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same page (`sb_publishable_...`) | app |
-| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook |
+| `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook; recording gear and "Book on website" clicks (without it, the links still work but clicks are not counted) |
 | `SUPABASE_DB_URL` | Supabase > Connect > Direct connection of the **development** project. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
@@ -165,7 +165,7 @@ migration (`npx supabase migration new <name>`), then run `npm run db:migrate &&
 | `/operator/[id]/bookings` | Operator: paid bookings with trekker contacts, commission, and completed / no-show buttons |
 | `/api/payments/razorpay/webhook` | Razorpay webhook (`payment.captured`, `order.paid`) |
 | `/api/out/[partnerId]` | Affiliate redirect to a gear partner; records the click (bots and repeat clicks are not counted) |
-| `/api/go/[operatorId]?batch=` | "Book on website": redirect to the operator's booking page (or the departure's own link) with `ref=trekkerz` and UTM tags; records the click the same way |
+| `/api/go/[operatorId]?batch=` | "Book on website": redirect to the operator's booking page (or the departure's own link) with `ref=trekkerz` and UTM tags; records the click the same way. Departure links are audited and emailed to staff like the operator's own link |
 | `/next-trek` | Next Trek finder: six questions (plus your logbook when signed in) give 3 suggestions with reasons, within safe difficulty and altitude limits |
 | `/offline` | Treks saved for offline use; also shown when a page cannot load without a connection |
 | `/terms`, `/privacy`, `/refunds`, `/operator-terms`, `/contact` | Legal pages and contact details (drafts: see the [Production checklist](#production-checklist)). Operators accept `/operator-terms` (version in `src/lib/legal/operator-terms-version.mts`; bump it when operators must accept a change) |
@@ -358,7 +358,9 @@ the page needs in the browser's Cache Storage. `/offline` lists saved treks and 
   functions for multi-step changes, and per-user daily rate limits. The UI only hides what a user
   cannot do anyway. `npm run test:db` checks these rules as each role.
 - **Secrets stay on the server.** `SUPABASE_SECRET_KEY` is used only in `src/lib/supabase/admin.ts`
-  (`server-only`), to confirm payments after Razorpay's signature has been checked.
+  (`server-only`), to confirm payments after Razorpay's signature has been checked and to record
+  outbound clicks. The click functions accept calls only from that key, because the visitor hash
+  is salted with `CLICK_HASH_SALT` on the server; a browser could otherwise send made-up hashes.
   `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RESEND_API_KEY` are server-only too.
 - **Headers** (`next.config.ts`): a Content Security Policy that allows scripts only from this site
   and Razorpay Checkout, and connections only to Supabase, the map tile host and Razorpay;
