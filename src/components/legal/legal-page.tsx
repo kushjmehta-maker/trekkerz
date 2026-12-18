@@ -9,6 +9,7 @@ export const LEGAL_LINKS = [
   ['/terms', 'legal.terms'],
   ['/privacy', 'legal.privacy'],
   ['/refunds', 'legal.refunds'],
+  ['/operator-terms', 'legal.operatorTerms'],
   ['/contact', 'legal.contact'],
 ] as const;
 

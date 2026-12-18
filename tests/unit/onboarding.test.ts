@@ -25,9 +25,23 @@ describe('verification requirements', () => {
     expect(missingChecks(['leaders', 'identity', 'licence'])).toEqual([]);
   });
 
+  const freshState = () => ({
+    licenceInfo: 'Reg. no. 1234, UTDB',
+    businessDetails: true,
+    termsAccepted: false,
+    documentKinds: [] as string[],
+    safetyDisclosed: 0,
+    safetyTotal: 8,
+    upcomingDepartures: 0,
+    verificationRequested: false,
+    verified: false,
+  });
+
   it('walks a new operator through the getting-started steps', () => {
     const fresh = onboardingSteps({
       licenceInfo: 'Reg. no. 1234, UTDB',
+      businessDetails: true,
+      termsAccepted: false,
       documentKinds: ['gst'],
       safetyDisclosed: 3,
       safetyTotal: 8,
@@ -36,9 +50,13 @@ describe('verification requirements', () => {
       verified: false,
     });
     expect(fresh.filter((s) => s.done).map((s) => s.step)).toEqual(['profile']);
+    // A licence alone is not a complete profile: the registered business details are needed too.
+    expect(onboardingSteps({ ...freshState(), businessDetails: false }).find((s) => s.step === 'profile')?.done).toBe(false);
 
     const ready = onboardingSteps({
       licenceInfo: 'Reg. no. 1234, UTDB',
+      businessDetails: true,
+      termsAccepted: true,
       documentKinds: ['tourism_registration', 'gst', 'leader_certificate'],
       safetyDisclosed: 8,
       safetyTotal: 8,

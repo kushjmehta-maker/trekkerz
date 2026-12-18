@@ -30,15 +30,17 @@ const STATUS_VARIANT = { open: 'success', full: 'warning', closed: 'secondary', 
 async function Batches({ operator }: { operator: ManagedOperator }) {
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [batches, treks] = await Promise.all([
+  const [batches, treks, method] = await Promise.all([
     supabase
       .from('batches')
-      .select('id, start_date, end_date, price_minor, currency, seats_total, seats_left, status, treks(name, slug)')
+      .select('id, start_date, end_date, price_minor, currency, seats_total, seats_left, status, booking_url, treks(name, slug)')
       .eq('operator_id', operator.id)
       .order('start_date', { ascending: true })
       .limit(300),
     getTrekSummaries(),
+    supabase.from('operators').select('booking_method').eq('id', operator.id).single(),
   ]);
+  const showBookingUrl = method.data?.booking_method === 'website';
   const rows = batches.data ?? [];
   const upcoming = rows.filter((b) => b.start_date >= today);
   const past = rows.filter((b) => b.start_date < today).reverse().slice(0, 20);
@@ -62,11 +64,13 @@ async function Batches({ operator }: { operator: ManagedOperator }) {
             <BatchEditor
               operatorId={operator.id}
               label={t('operator.editLabel', { trek: batch.treks?.name ?? '', date: formatDate(batch.start_date) })}
+              showBookingUrl={showBookingUrl}
               batch={{
                 id: batch.id,
                 priceRupees: fromMinor(batch.price_minor, batch.currency),
                 seatsTotal: batch.seats_total,
                 status: batch.status,
+                bookingUrl: batch.booking_url,
               }}
             />
           ) : null}
@@ -91,7 +95,7 @@ async function Batches({ operator }: { operator: ManagedOperator }) {
           <h2 className="font-semibold">{t('operator.addBatch')}</h2>
         </CardHeader>
         <CardContent>
-          <BatchForm operatorId={operator.id} treks={trekOptions} />
+          <BatchForm operatorId={operator.id} treks={trekOptions} showBookingUrl={showBookingUrl} />
         </CardContent>
       </Card>
       {past.length ? (

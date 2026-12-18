@@ -26,6 +26,30 @@ function addDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Optional link to the departure's own page on the operator's website ("Book on website"). */
+function BookingUrlField({ id, defaultValue, error }: { id: string; defaultValue: string; error?: string }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{t('operator.batchBookingUrl')}</Label>
+      <Input
+        id={id}
+        name="bookingUrl"
+        type="url"
+        inputMode="url"
+        maxLength={500}
+        placeholder="https://"
+        defaultValue={defaultValue}
+        aria-invalid={Boolean(error)}
+        aria-describedby={[`${id}-hint`, error ? `${id}-error` : null].filter(Boolean).join(' ')}
+      />
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        {t('operator.batchBookingUrlHint')}
+      </p>
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
 function StateMessage({ state }: { state: OperatorFormState }) {
   if (!state.message) return null;
   return (
@@ -35,13 +59,29 @@ function StateMessage({ state }: { state: OperatorFormState }) {
   );
 }
 
-export function BatchForm({ operatorId, treks }: { operatorId: string; treks: BatchTrekOption[] }) {
+export function BatchForm({
+  operatorId,
+  treks,
+  showBookingUrl = false,
+}: {
+  operatorId: string;
+  treks: BatchTrekOption[];
+  showBookingUrl?: boolean;
+}) {
   const [state, action, pending] = useActionState<OperatorFormState, FormData>(createBatch, { status: 'idle' });
   const formKey = useSavedKey(state.savedAt);
   return (
     <div className="space-y-4">
       {state.status === 'saved' ? <StateMessage state={state} /> : null}
-      <BatchFields key={formKey} operatorId={operatorId} treks={treks} state={state} action={action} pending={pending} />
+      <BatchFields
+        key={formKey}
+        operatorId={operatorId}
+        treks={treks}
+        showBookingUrl={showBookingUrl}
+        state={state}
+        action={action}
+        pending={pending}
+      />
     </div>
   );
 }
@@ -49,12 +89,14 @@ export function BatchForm({ operatorId, treks }: { operatorId: string; treks: Ba
 function BatchFields({
   operatorId,
   treks,
+  showBookingUrl,
   state,
   action,
   pending,
 }: {
   operatorId: string;
   treks: BatchTrekOption[];
+  showBookingUrl: boolean;
   state: OperatorFormState;
   action: (formData: FormData) => void;
   pending: boolean;
@@ -169,6 +211,7 @@ function BatchFields({
           <FieldError id="batch-seatsTotal-error" message={errors.seatsTotal} />
         </div>
       </div>
+      {showBookingUrl ? <BookingUrlField id="batch-bookingUrl" defaultValue={echoed?.bookingUrl ?? ''} error={errors.bookingUrl} /> : null}
       <Button type="submit" disabled={pending}>
         {pending ? t('operator.saving') : t('operator.createBatch')}
       </Button>
@@ -181,10 +224,12 @@ export function BatchEditor({
   operatorId,
   batch,
   label,
+  showBookingUrl = false,
 }: {
   operatorId: string;
-  batch: { id: string; priceRupees: number; seatsTotal: number; status: (typeof BATCH_STATUSES)[number] };
+  batch: { id: string; priceRupees: number; seatsTotal: number; status: (typeof BATCH_STATUSES)[number]; bookingUrl: string | null };
   label: string;
+  showBookingUrl?: boolean;
 }) {
   const [state, action, pending] = useActionState<OperatorFormState, FormData>(updateBatch, { status: 'idle' });
   // Opened at a point in time; a save after that closes the editor, an error keeps it open.
@@ -252,6 +297,11 @@ export function BatchEditor({
           </NativeSelect>
         </div>
       </div>
+      {showBookingUrl ? (
+        <BookingUrlField id={`${prefix}-bookingUrl`} defaultValue={echoed?.bookingUrl ?? batch.bookingUrl ?? ''} error={errors.bookingUrl} />
+      ) : (
+        <input type="hidden" name="bookingUrl" value={batch.bookingUrl ?? ''} />
+      )}
       <p className="text-sm text-muted-foreground">{t('operator.cancelWarning')}</p>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending}>

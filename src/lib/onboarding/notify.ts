@@ -23,6 +23,9 @@ export async function notifyOperatorRegistered(input: {
   licenceInfo: string;
   contactEmail: string;
   website: string | null;
+  legalName: string;
+  businessAddress: string;
+  contactPhone: string;
   registrantEmail: string | null;
 }) {
   const dashboard = `${siteUrl()}/operator/${input.operatorId}/verification`;
@@ -34,6 +37,9 @@ export async function notifyOperatorRegistered(input: {
         title: t('onboardingEmails.adminRegisteredTitle'),
         rows: [
           [t('onboardingEmails.company'), input.name],
+          [t('onboardingEmails.legalName'), input.legalName],
+          [t('onboardingEmails.address'), input.businessAddress],
+          [t('onboardingEmails.phone'), input.contactPhone],
           [t('onboardingEmails.licence'), input.licenceInfo],
           [t('onboardingEmails.contact'), input.contactEmail],
           [t('onboardingEmails.website'), input.website ?? '–'],
@@ -53,6 +59,7 @@ export async function notifyOperatorRegistered(input: {
           t('onboardingEmails.operatorRegisteredIntro'),
           t('onboardingEmails.operatorSteps.upload'),
           t('onboardingEmails.operatorSteps.safety'),
+          t('onboardingEmails.operatorSteps.booking'),
           t('onboardingEmails.operatorSteps.departures'),
           t('onboardingEmails.operatorSteps.request'),
           t('onboardingEmails.replyNote'),
@@ -91,6 +98,24 @@ export async function notifyLicenceChanged(input: { name: string; licenceInfo: s
       title: t('onboardingEmails.licenceChangedTitle', { name: input.name }),
       rows: [[t('onboardingEmails.licence'), input.licenceInfo]],
       paragraphs: [t('onboardingEmails.licenceChangedBody')],
+      link: { href: `${siteUrl()}/admin/operators`, label: t('onboardingEmails.openOperatorsAdmin') },
+      replyTo: input.contactEmail ?? undefined,
+    }),
+  );
+}
+
+/** Sent when a listed company changes how trekkers book it, so staff can check the new link. */
+export async function notifyBookingLinkChanged(input: { name: string; method: string; url: string | null; contactEmail: string | null }) {
+  await sendAll(
+    [staffInbox()],
+    noticeEmail({
+      subject: t('onboardingEmails.bookingChangedSubject', { name: input.name }),
+      title: t('onboardingEmails.bookingChangedTitle', { name: input.name }),
+      rows: [
+        [t('onboardingEmails.bookingMethod'), t(`bookingMethod.options.${input.method as 'website' | 'contact' | 'trekkerz'}.label`)],
+        [t('onboardingEmails.bookingUrl'), input.url ?? '–'],
+      ],
+      paragraphs: [t('onboardingEmails.bookingChangedBody')],
       link: { href: `${siteUrl()}/admin/operators`, label: t('onboardingEmails.openOperatorsAdmin') },
       replyTo: input.contactEmail ?? undefined,
     }),

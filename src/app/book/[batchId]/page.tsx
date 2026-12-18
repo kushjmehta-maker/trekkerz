@@ -34,10 +34,11 @@ export default function BookPage({ params }: PageProps<'/book/[batchId]'>) {
 async function BookContent({ params }: { params: PageProps<'/book/[batchId]'>['params'] }) {
   const { batchId } = await params;
   if (!UUID.test(batchId)) notFound();
-  if (!onlineBookingEnabled()) {
-    // Online booking is off: send old booking links to the operator's contact details instead.
-    const { data } = await createPublicClient().from('batches').select('operators(slug)').eq('id', batchId).maybeSingle();
-    redirect(data?.operators ? `/operators/${data.operators.slug}#contact` : '/operators');
+  // Only operators that chose Trekkerz bookings are booked here, and only while payments are on.
+  // Other booking links lead to the operator's how-to-book section (its website or contact details).
+  const { data: route } = await createPublicClient().from('batches').select('operators(slug, booking_method)').eq('id', batchId).maybeSingle();
+  if (!onlineBookingEnabled() || route?.operators?.booking_method !== 'trekkerz') {
+    redirect(route?.operators ? `/operators/${route.operators.slug}#contact` : '/operators');
   }
   const user = await requireUser(`/book/${batchId}`);
   const supabase = await createClient();

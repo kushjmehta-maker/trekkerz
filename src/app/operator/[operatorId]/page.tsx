@@ -2,14 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CheckCircle2, Circle } from 'lucide-react';
+import { BookingMethodForm } from '@/components/operator-dashboard/booking-method-form';
 import { OperatorFrame, OperatorShell, type ManagedOperator } from '@/components/operator-dashboard/operator-frame';
 import { OperatorProfileForm } from '@/components/operator-dashboard/operator-profile-form';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { bookingMethodOptions } from '@/lib/booking/cta';
 import { toSafety } from '@/lib/data/operators';
 import { getRegions } from '@/lib/data/treks';
 import { t } from '@/lib/i18n';
+import { OPERATOR_TERMS_VERSION } from '@/lib/legal/operator-terms-version.mts';
 import { onboardingSteps, type OnboardingStep } from '@/lib/onboarding/rules';
+import { onlineBookingEnabled } from '@/lib/payments/config';
 import { disclosedCount, SAFETY_FIELDS } from '@/lib/operators/disclosure';
 import { createClient } from '@/lib/supabase/server';
 
@@ -30,8 +34,14 @@ export default function OperatorOverviewPage({ params }: PageProps<'/operator/[o
 async function Overview({ operator }: { operator: ManagedOperator }) {
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [details, safety, regions, upcoming, allRegions, documents] = await Promise.all([
-    supabase.from('operators').select('name, description, website, licence_info, contact_email').eq('id', operator.id).single(),
+  const [details, safety, regions, upcoming, allRegions, documents, clicks] = await Promise.all([
+    supabase
+      .from('operators')
+      .select(
+        'name, description, website, licence_info, contact_email, legal_name, business_address, contact_phone, terms_accepted_at, terms_version, booking_method, booking_url',
+      )
+      .eq('id', operator.id)
+      .single(),
     supabase
       .from('operator_safety')
       .select('trekkers_per_guide, max_batch_size, leader_certifications, carries_oxygen, carries_sat_phone, first_aid_level, insurance_included, cancellation_policy, updated_at')
@@ -46,11 +56,17 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
       .in('status', ['open', 'full']),
     getRegions(),
     supabase.from('operator_documents').select('kind').eq('operator_id', operator.id),
+    supabase.rpc('operator_click_counts', { p_operator_id: operator.id, p_days: 30 }),
   ]);
+  const d = details.data;
+  const bookingMethod = d?.booking_method ?? 'contact';
+  const clickCounts = clicks.data as { days: number; clicks: number; visitors: number; total: number } | null;
   const disclosed = disclosedCount(toSafety(safety.data));
   const base = `/operator/${operator.id}`;
   const steps = onboardingSteps({
-    licenceInfo: details.data?.licence_info ?? null,
+    licenceInfo: d?.licence_info ?? null,
+    businessDetails: Boolean(d?.legal_name && d.business_address && d.contact_phone),
+    termsAccepted: d?.terms_version === OPERATOR_TERMS_VERSION,
     documentKinds: (documents.data ?? []).map((d) => d.kind),
     safetyDisclosed: disclosed,
     safetyTotal: SAFETY_FIELDS.length,
@@ -60,6 +76,7 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
   });
   const stepHref: Record<OnboardingStep, string> = {
     profile: '#profile',
+    terms: '#profile',
     documents: `${base}/verification`,
     safety: `${base}/safety`,
     departures: `${base}/batches`,
@@ -118,6 +135,29 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
           </CardContent>
         </Card>
       </div>
+      <Card id="booking" className="scroll-mt-20">
+        <CardHeader>
+          <h2 className="font-semibold">{t('bookingMethod.title')}</h2>
+          <CardDescription>{t('bookingMethod.intro')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {bookingMethod === 'website' && clickCounts ? (
+            <div className="space-y-1 rounded-lg bg-muted/60 p-3 text-sm">
+              <p className="font-medium">{t('bookingMethod.clicksTitle')}</p>
+              <p>
+                {t('bookingMethod.clicks', { clicks: clickCounts.clicks, visitors: clickCounts.visitors, days: clickCounts.days })} ·{' '}
+                {t('bookingMethod.clicksTotal', { total: clickCounts.total })}
+              </p>
+              <p className="text-muted-foreground">{t('bookingMethod.clicksNote')}</p>
+            </div>
+          ) : null}
+          <BookingMethodForm
+            operatorId={operator.id}
+            options={bookingMethodOptions(onlineBookingEnabled(), bookingMethod)}
+            initial={{ bookingMethod, bookingUrl: d?.booking_url ?? '' }}
+          />
+        </CardContent>
+      </Card>
       <Card id="profile" className="scroll-mt-20">
         <CardHeader>
           <h2 className="font-semibold">{t('operator.profileTitle')}</h2>
@@ -128,13 +168,17 @@ async function Overview({ operator }: { operator: ManagedOperator }) {
             operatorId={operator.id}
             regions={allRegions.map((r) => ({ id: r.id, name: r.name }))}
             initial={{
-              name: details.data?.name ?? operator.name,
-              description: details.data?.description ?? '',
-              website: details.data?.website ?? '',
-              licenceInfo: details.data?.licence_info ?? '',
-              contactEmail: details.data?.contact_email ?? '',
+              name: d?.name ?? operator.name,
+              description: d?.description ?? '',
+              website: d?.website ?? '',
+              licenceInfo: d?.licence_info ?? '',
+              contactEmail: d?.contact_email ?? '',
+              legalName: d?.legal_name ?? '',
+              businessAddress: d?.business_address ?? '',
+              contactPhone: d?.contact_phone ?? '',
               regionIds: (regions.data ?? []).map((r) => r.region_id),
             }}
+            terms={d?.terms_accepted_at && d.terms_version ? { acceptedAt: d.terms_accepted_at, version: d.terms_version } : null}
           />
         </CardContent>
       </Card>

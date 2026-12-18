@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { BadgeCheck, CalendarDays, Megaphone, ShieldQuestion, Star } from 'lucide-react';
+import { BadgeCheck, CalendarDays, ExternalLink, Megaphone, ShieldQuestion, Star } from 'lucide-react';
 import { ReportButton } from '@/components/common/report-button';
 import { TierBadge } from '@/components/common/tier-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { departureCta } from '@/lib/booking/cta';
+import { departureCta, operatorBookingHref, type BookingMethod } from '@/lib/booking/cta';
 import type { OperatorReview, PublicBatch } from '@/lib/data/operators';
 import { formatDate, formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -64,17 +64,21 @@ export function SafetyList({ safety }: { safety: SafetyDisclosure | null }) {
 
 export function BatchList({
   batches,
+  operatorId,
   operatorName,
   verified,
+  bookingMethod,
   onlineBooking,
   contactHref,
   showTrek = true,
 }: {
   batches: PublicBatch[];
+  operatorId: string;
   operatorName: string;
   verified: boolean;
+  bookingMethod: BookingMethod;
   onlineBooking: boolean;
-  /** Where "Contact operator" leads while online booking is off: the operator page's contact section. */
+  /** Where "Contact operator" leads: the operator page's how-to-book section. */
   contactHref: string;
   showTrek?: boolean;
 }) {
@@ -83,8 +87,14 @@ export function BatchList({
     <ul className="divide-y rounded-lg border">
       {batches.map((batch) => {
         const open = batch.status === 'open' && batch.seatsLeft > 0;
-        const cta = departureCta({ open, verified, onlineBooking });
+        const cta = departureCta({ open, verified, onlineBooking, method: bookingMethod });
         const labelVars = { trek: batch.trekName, operator: operatorName, date: formatDate(batch.startDate) };
+        // Operators booked on their own website keep availability there; Trekkerz only counts its own bookings.
+        const availability = !open
+          ? t('operatorsPage.full')
+          : bookingMethod === 'website'
+            ? t('operatorsPage.availabilityOnSite')
+            : t('operatorsPage.seatsLeft', { count: batch.seatsLeft });
         return (
           <li key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="space-y-0.5">
@@ -98,11 +108,22 @@ export function BatchList({
                 {formatDateRange(batch.startDate, batch.endDate)}
               </p>
               <p className="text-sm text-muted-foreground">
-                {formatMoney(batch.price.amountMinor, batch.price.currency)} {t('operatorsPage.perPerson')} ·{' '}
-                {open ? t('operatorsPage.seatsLeft', { count: batch.seatsLeft }) : t('operatorsPage.full')}
+                {formatMoney(batch.price.amountMinor, batch.price.currency)} {t('operatorsPage.perPerson')} · {availability}
               </p>
             </div>
-            {cta === 'book' ? (
+            {cta === 'website' ? (
+              <Button asChild size="sm">
+                <a
+                  href={operatorBookingHref(operatorId, batch.id)}
+                  target="_blank"
+                  rel="nofollow noopener"
+                  aria-label={t('operatorsPage.websiteLabel', labelVars)}
+                >
+                  {t('operatorsPage.bookOnWebsite')}
+                  <ExternalLink aria-hidden="true" />
+                </a>
+              </Button>
+            ) : cta === 'book' ? (
               <Button asChild size="sm">
                 <Link href={`/book/${batch.id}`} aria-label={t('operatorsPage.bookLabel', labelVars)}>
                   {t('operatorsPage.book')}

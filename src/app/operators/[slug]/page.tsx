@@ -9,6 +9,7 @@ import { SampleBanner } from '@/components/common/sample-banner';
 import { BatchList, OperatorStatusBadges, RatingLine, ReviewList, SafetyList } from '@/components/operators/operator-parts';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { operatorBookingHref } from '@/lib/booking/cta';
 import { getListedOperators, getOperatorBySlug } from '@/lib/data/operators';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -48,6 +49,8 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
   const operator = await getOperatorBySlug(slug);
   if (!operator) notFound();
   const onlineBooking = onlineBookingEnabled();
+  const booksOnTrekkerz = operator.bookingMethod === 'trekkerz' && onlineBooking;
+  const { legalName, address, phone } = operator.business;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-10 px-4 py-8">
@@ -89,6 +92,30 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
             <dd>{operator.licenceInfo ?? t('operatorsPage.licenceNone')}</dd>
           </div>
         </dl>
+        <section aria-labelledby="business-heading" className="space-y-2 rounded-lg border p-4 text-sm">
+          <h2 id="business-heading" className="font-semibold">
+            {t('operatorsPage.businessTitle')}
+          </h2>
+          {legalName || address || phone ? (
+            <dl className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <dt className="text-muted-foreground">{t('operatorsPage.legalName')}</dt>
+                <dd>{legalName ?? '–'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('operatorsPage.address')}</dt>
+                <dd className="whitespace-pre-line">{address ?? '–'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('operatorsPage.phone')}</dt>
+                <dd>{phone ? <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="text-primary underline-offset-4 hover:underline">{phone}</a> : '–'}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-muted-foreground">{t('operatorsPage.businessMissing')}</p>
+          )}
+          <p className="text-muted-foreground">{t('operatorsPage.businessNote', { operator: operator.name })}</p>
+        </section>
       </header>
 
       <section aria-labelledby="safety-heading" className="space-y-3">
@@ -110,20 +137,35 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
         </h2>
         <BatchList
           batches={operator.batches}
+          operatorId={operator.id}
           operatorName={operator.name}
           verified={operator.verified}
+          bookingMethod={operator.bookingMethod}
           onlineBooking={onlineBooking}
           contactHref="#contact"
         />
       </section>
 
-      {onlineBooking ? null : (
+      {booksOnTrekkerz ? null : (
         <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-20 space-y-3 rounded-xl border p-4 sm:p-5">
           <h2 id="contact-heading" className="text-xl font-semibold">
             {t('operatorsPage.howToBookTitle')}
           </h2>
-          <p className="text-sm text-muted-foreground">{t('operatorsPage.howToBookBody', { operator: operator.name })}</p>
-          {operator.website || operator.contactEmail ? (
+          <p className="text-sm text-muted-foreground">
+            {operator.bookingMethod === 'website'
+              ? t('operatorsPage.howToBookWebsite', { operator: operator.name })
+              : t('operatorsPage.howToBookBody', { operator: operator.name })}
+          </p>
+          {operator.bookingMethod === 'website' ? (
+            <Button asChild>
+              <a href={operatorBookingHref(operator.id)} target="_blank" rel="nofollow noopener">
+                {t('operatorsPage.bookOnOperatorWebsite', { operator: operator.name })}
+                <ExternalLink aria-hidden="true" />
+                <span className="sr-only">{t('common.newTab')}</span>
+              </a>
+            </Button>
+          ) : null}
+          {operator.website || operator.contactEmail || phone ? (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               {operator.website ? (
                 <div>
@@ -147,6 +189,16 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
                   <dd>
                     <a href={`mailto:${operator.contactEmail}`} className="font-medium text-primary underline-offset-4 hover:underline">
                       {operator.contactEmail}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+              {phone ? (
+                <div>
+                  <dt className="text-muted-foreground">{t('operatorsPage.phone')}</dt>
+                  <dd>
+                    <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                      {phone}
                     </a>
                   </dd>
                 </div>

@@ -34,7 +34,17 @@ async function RegisterForm() {
     <OperatorProfileForm
       mode="register"
       regions={regions.map((r) => ({ id: r.id, name: r.name }))}
-      initial={{ name: '', description: '', website: '', licenceInfo: '', contactEmail: user.email ?? '', regionIds: [] }}
+      initial={{
+        name: '',
+        description: '',
+        website: '',
+        licenceInfo: '',
+        contactEmail: user.email ?? '',
+        legalName: '',
+        businessAddress: '',
+        contactPhone: '',
+        regionIds: [],
+      }}
     />
   );
 }
