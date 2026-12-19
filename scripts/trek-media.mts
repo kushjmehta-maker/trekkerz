@@ -41,6 +41,10 @@ interface ClipSource {
   caption: string;
   from: number;
   duration: number;
+  /** For phone clips without GPS (e.g. exported or shared copies): a fixed approximate position. */
+  near?: LatLonEle;
+  /** Capture time, ISO, when the file's own date is wrong (exports carry the export time). */
+  takenAt?: string;
 }
 
 type Source = PhotoSource | ClipSource;
@@ -79,7 +83,19 @@ const SOURCES: Source[] = [
   { kind: 'clip', id: 'dhunda-waterfall', file: 'DJI_20260617165306_0036_D.MP4', day: 5, from: 25, duration: 7, caption: 'Meltwater falls below Dhunda' },
   { kind: 'clip', id: 'dhunda-valley', file: 'DJI_20260617165306_0036_D.MP4', day: 5, from: 90, duration: 7, caption: 'The whole valley, back towards Litham' },
   { kind: 'clip', id: 'dhunda-camp', file: 'DJI_20260617165306_0036_D.MP4', day: 5, from: 205, duration: 7, caption: 'Dhunda high camp, 4,105 m, the night before the pass' },
-  { kind: 'clip', id: 'on-the-pass', file: 'IMG_0372.MOV', day: 6, from: 10.5, duration: 7, caption: 'On Buran Ghati, 4,583 m' },
+  // An exported copy with no GPS, dated at export: placed at the pass and timed like the iPhone
+  // pass clip (IMG_0372.MOV, 07:37 IST). The cut starts once a close-up passer-by leaves the frame.
+  {
+    kind: 'clip',
+    id: 'on-the-pass',
+    file: 'topofburanghati.MOV',
+    day: 6,
+    from: 12.5,
+    duration: 7,
+    near: P.pass,
+    takenAt: '2026-06-18T07:37:00+05:30',
+    caption: 'The top of Buran Ghati, 4,583 m: the snow chute down to Kinnaur',
+  },
   { kind: 'photo', id: 'descent-view', file: 'PXL_20260618_044421225.jpg', day: 6, caption: 'Looking down the Kinnaur side after the snow wall' },
   { kind: 'photo', id: 'birch-steps', file: 'PXL_20260618_091527694.jpg', day: 6, caption: 'Stone steps through birch forest to Munirang' },
 ];
@@ -237,9 +253,12 @@ for (const source of SOURCES) {
     at = [row[1], row[2], row[3]];
     takenAt = djiStart(source.file) + source.from * 1000;
   } else {
-    if (!gps) throw new Error(`${source.file} has no GPS`);
-    at = gps;
-    takenAt = (exifDate(tags.CreationDate ?? tags.CreateDate) ?? 0) + source.from * 1000;
+    const fixed = gps ?? source.near;
+    if (!fixed) throw new Error(`${source.file} has no GPS; give the clip a "near" position`);
+    at = fixed;
+    const start = source.takenAt ? Date.parse(source.takenAt) : exifDate(tags.CreationDate ?? tags.CreateDate);
+    if (start === null) throw new Error(`${source.file} has no timestamp; give the clip a "takenAt"`);
+    takenAt = start + (source.takenAt ? 0 : source.from * 1000);
   }
 
   // iPhone video is 10-bit HLG; tone-map to SDR so it looks right in every browser. DJI clips are SDR.
@@ -276,7 +295,7 @@ for (const source of SOURCES) {
     lat: round(at[0], 5),
     lng: round(at[1], 5),
     altM: Math.round(at[2]),
-    location: 'gps',
+    location: isDji || gps ? 'gps' : 'approx',
     capture: isDji ? 'drone' : 'phone',
     caption: source.caption,
     durationS: source.duration,

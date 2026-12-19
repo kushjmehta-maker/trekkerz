@@ -332,8 +332,10 @@ route map and photos under each itinerary day. Other trek pages are unchanged.
 - Raw photos and videos go in `photos/<slug>/` (gitignored; they keep GPS and camera metadata).
 - `scripts/trek-media.mts` (run as `npm run media:<slug>`) picks the clip moments, reads GPS from
   EXIF and DJI per-frame telemetry, places photos without GPS along the route by time (marked
-  approximate), strips all metadata, and writes web-sized WebP and H.264 files to
-  `public/treks/<slug>/` plus a typed manifest in `src/content/trek-stories/<slug>.generated.ts`.
+  approximate), takes a fixed `near` position and `takenAt` for phone clips without GPS (such as
+  exported copies, which carry the export time; also marked approximate), strips all metadata,
+  and writes web-sized WebP and H.264 files to `public/treks/<slug>/` plus a typed manifest in
+  `src/content/trek-stories/<slug>.generated.ts`.
 - `src/content/trek-stories/index.ts` adds chapter titles and the credit line, keyed by trek slug.
   The story shows only when a published trek with that slug exists.
 - The media is served as static files from the Vercel CDN, so it ships with the deploy. Keep each
