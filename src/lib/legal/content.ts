@@ -18,6 +18,23 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
+/** The business behind Trekkerz, with its address when one is set: "Trekkerz" or "X, address". */
+function entity(c: Company): string {
+  return c.address ? `${c.legalName}, ${c.address}` : c.legalName;
+}
+
+/** How the documents name us: `Trekkerz ("we", "us")`, or the registered entity plus "Trekkerz". */
+function weAre(c: Company): string {
+  return `${entity(c)} (${c.legalName === 'Trekkerz' ? '' : '"Trekkerz", '}"we", "us")`;
+}
+
+/** "our grievance officer at grievance@…", with the officer's name when one is set. */
+function grievanceContact(c: Company): string {
+  return c.grievanceOfficer
+    ? `our grievance officer, ${c.grievanceOfficer} (${c.grievanceEmail})`
+    : `our grievance officer at ${c.grievanceEmail}`;
+}
+
 export function termsOfUse(c: Company): LegalDocument {
   return {
     title: 'Terms of use',
@@ -26,7 +43,7 @@ export function termsOfUse(c: Company): LegalDocument {
       {
         heading: 'Who we are',
         blocks: [
-          `Trekkerz is run by ${c.legalName}, ${c.address} ("we", "us"). By using Trekkerz you agree to these terms, our Privacy policy and our Cancellation and refund policy.`,
+          `These terms are between you and ${weAre(c)}. By using Trekkerz you agree to these terms, our Privacy policy and our Cancellation and refund policy.`,
         ],
       },
       {
@@ -126,7 +143,7 @@ export function privacyPolicy(c: Company): LegalDocument {
       {
         heading: 'Who is responsible',
         blocks: [
-          `${c.legalName}, ${c.address}, decides how your personal data is used (the "data fiduciary" under India’s Digital Personal Data Protection Act, 2023). Contact us at ${c.privacyEmail}.`,
+          `${c.address ? `${entity(c)},` : entity(c)} decides how your personal data is used (the "data fiduciary" under India’s Digital Personal Data Protection Act, 2023). Contact us at ${c.privacyEmail}.`,
         ],
       },
       {
@@ -191,7 +208,7 @@ export function privacyPolicy(c: Company): LegalDocument {
       {
         heading: 'Your rights',
         blocks: [
-          `You can ask to see, correct or delete your personal data, withdraw consent, or nominate someone to act for you, by writing to ${c.privacyEmail}. You can edit your profile and logbook, and delete your account, yourself in your account. If you are not satisfied with our answer, contact our grievance officer, ${c.grievanceOfficer} (${c.grievanceEmail}), and then the Data Protection Board of India.`,
+          `You can ask to see, correct or delete your personal data, withdraw consent, or nominate someone to act for you, by writing to ${c.privacyEmail}. You can edit your profile and logbook, and delete your account, yourself in your account. If you are not satisfied with our answer, contact ${grievanceContact(c)}, and then the Data Protection Board of India.`,
         ],
       },
       {
@@ -259,7 +276,7 @@ export function refundPolicy(c: Company): LegalDocument {
       {
         heading: 'Questions and complaints',
         blocks: [
-          `Email ${c.supportEmail}. If you are not satisfied with our answer, contact our grievance officer, ${c.grievanceOfficer} (${c.grievanceEmail}).`,
+          `Email ${c.supportEmail}. If you are not satisfied with our answer, contact ${grievanceContact(c)}.`,
         ],
       },
     ],
@@ -275,7 +292,7 @@ export function operatorTerms(c: Company): LegalDocument {
       {
         heading: 'About these terms',
         blocks: [
-          `These terms apply to every trekking company ("you") that lists on Trekkerz, which is run by ${c.legalName}, ${c.address} ("we", "us"). They add to our Terms of use. The person who registers your company, or who ticks "I accept" in your dashboard, confirms they may agree to them for your company.`,
+          `These terms apply to every trekking company ("you") that lists on Trekkerz. They are between you and ${weAre(c)}, and add to our Terms of use. The person who registers your company, or who ticks "I accept" in your dashboard, confirms they may agree to them for your company.`,
         ],
       },
       {
@@ -321,7 +338,7 @@ export function operatorTerms(c: Company): LegalDocument {
       {
         heading: 'Complaints',
         blocks: [
-          `Give trekkers a way to complain to you. When we forward you a complaint, reply within 48 hours and work with the trekker to resolve it within one month. Our own grievance officer is ${c.grievanceOfficer} (${c.grievanceEmail}).`,
+          `Give trekkers a way to complain to you. When we forward you a complaint, reply within 48 hours and work with the trekker to resolve it within one month. You can also reach ${grievanceContact(c)}.`,
         ],
       },
       {

@@ -35,3 +35,22 @@ describe('safeNextPath', () => {
     },
   );
 });
+
+describe('oauthProviders', () => {
+  it('shows only the sign-in providers switched on, in a fixed order', async () => {
+    const { oauthProviders } = await import('@/lib/env');
+    const saved = { ...process.env };
+    try {
+      process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED = 'false';
+      process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED = '';
+      expect(oauthProviders()).toEqual([]);
+      process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED = 'true';
+      expect(oauthProviders()).toEqual(['apple']);
+      process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED = 'true';
+      expect(oauthProviders()).toEqual(['google', 'apple']);
+    } finally {
+      process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED = saved.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED;
+      process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED = saved.NEXT_PUBLIC_AUTH_APPLE_ENABLED;
+    }
+  });
+});

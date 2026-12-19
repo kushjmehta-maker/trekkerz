@@ -8,6 +8,11 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const next = safeNextPath(searchParams.get('next'));
 
+  // Google or Apple sends an error instead of a code when the person cancels or sign-in fails.
+  if (!code && searchParams.get('error')) {
+    return NextResponse.redirect(new URL('/login?error=oauth', origin));
+  }
+
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);

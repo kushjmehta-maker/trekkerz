@@ -18,7 +18,19 @@ export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localh
 export const mapStyleUrl = () =>
   process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty';
 
-export const googleAuthEnabled = () => process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === 'true';
+export const OAUTH_PROVIDERS = ['google', 'apple'] as const;
+export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
+/**
+ * Social sign-in buttons that are switched on. Each provider must also be enabled (with its
+ * client ID and secret) in Supabase > Authentication > Sign In / Providers.
+ */
+export const oauthProviders = (): OAuthProvider[] =>
+  OAUTH_PROVIDERS.filter((provider) =>
+    provider === 'google'
+      ? process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === 'true'
+      : process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === 'true',
+  );
 
 /** Password sign-in as seeded test users; never available in production builds. */
 export const devLoginEnabled = () =>

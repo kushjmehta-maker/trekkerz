@@ -2,22 +2,24 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useActionState } from 'react';
-import { emailLogin, googleLogin, type LoginState } from '@/app/login/actions';
+import { emailLogin, type LoginState } from '@/app/login/actions';
+import { OAuthButtons } from '@/components/auth/oauth-buttons';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { OAuthProvider } from '@/lib/env';
 import { t } from '@/lib/i18n';
 
 const initialState: LoginState = { step: 'email', email: '' };
 
 const urlErrors: Record<string, Parameters<typeof t>[0]> = {
   link: 'auth.linkFailed',
-  oauth: 'auth.genericError',
+  oauth: 'auth.oauthFailed',
   dev: 'auth.genericError',
 };
 
-export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function LoginForm({ providers }: { providers: OAuthProvider[] }) {
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '/account';
   const [state, action, pending] = useActionState(emailLogin, initialState);
@@ -28,6 +30,16 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
 
   return (
     <div className="space-y-6">
+      {providers.length > 0 && state.step === 'email' ? (
+        <>
+          <OAuthButtons providers={providers} next={next} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
+            {t('auth.orEmail')}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      ) : null}
       <form action={action} className="space-y-4" noValidate>
         <input type="hidden" name="next" value={next} />
 
@@ -93,21 +105,6 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         )}
       </form>
 
-      {googleEnabled ? (
-        <>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-            <span className="h-px flex-1 bg-border" />
-            {t('auth.or')}
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <form action={googleLogin}>
-            <input type="hidden" name="next" value={next} />
-            <Button type="submit" variant="outline" className="w-full">
-              {t('auth.google')}
-            </Button>
-          </form>
-        </>
-      ) : null}
     </div>
   );
 }

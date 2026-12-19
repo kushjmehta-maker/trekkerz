@@ -3,4 +3,4 @@
  * operators must agree to again; the date is shown on the terms page. Plain module (no imports) so
  * the seed script can use it too.
  */
-export const OPERATOR_TERMS_VERSION = '2026-12-18';
+export const OPERATOR_TERMS_VERSION = '2026-12-19';

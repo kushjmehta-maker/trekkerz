@@ -33,7 +33,8 @@ const csp = [
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://api.razorpay.com",
+  // Sign-in forms redirect to Supabase Auth and on to Google or Apple (browsers check each hop).
+  ["form-action 'self' https://api.razorpay.com", supabase, 'https://accounts.google.com https://appleid.apple.com'].filter(Boolean).join(' '),
   "frame-ancestors 'none'",
   ...(httpsOnly ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
