@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEV_USERS } from '@/lib/auth/dev-users';
 import { catalogStatements, trekId } from '../../supabase/seed/catalog.mts';
 import { users } from '../../supabase/seed/data/catalog.mts';
 import { treks } from '../../supabase/seed/data/treks.mts';
 import { lit, nextOccurrence, seedId } from '../../supabase/seed/lib.mts';
+import { blockReason, findTrek, importIds, importSql, readGpx } from '../../supabase/seed/trek-import.mts';
 
 describe('seed helpers', () => {
   it('derives stable v4-shaped ids', () => {
@@ -45,5 +48,31 @@ describe('seed data', () => {
     expect(production).not.toContain("'buran-ghati'");
     expect(production).not.toContain(trekId('buran-ghati'));
     expect(production).toContain("'kedarkantha'");
+  });
+});
+
+describe('trek import', () => {
+  const ids = importIds('buran-ghati');
+  const user = seedId('user:verified');
+  const xml = readFileSync(resolve(import.meta.dirname, '../../supabase/seed/gpx/buran-ghati.gpx'), 'utf8');
+
+  it("only replaces the same account's imported draft", () => {
+    expect(blockReason(null, 'buran-ghati', user)).toBeNull();
+    expect(blockReason([{ id: ids.trek, status: 'draft', created_by: user }], 'buran-ghati', user)).toBeNull();
+    expect(blockReason([{ id: seedId('other'), status: 'draft', created_by: user }], 'buran-ghati', user)).toMatch(/already exists/);
+    expect(blockReason([{ id: ids.trek, status: 'published', created_by: user }], 'buran-ghati', user)).toMatch(/already published/);
+    expect(blockReason([{ id: ids.trek, status: 'draft', created_by: seedId('x') }], 'buran-ghati', user)).toMatch(/another account/);
+  });
+
+  it('writes one statement that creates a real draft owned by the account, with an unverified track', () => {
+    const trek = findTrek('buran-ghati');
+    const sql = importSql(trek, user, readGpx(xml, trek));
+    expect(sql.trim()).toMatch(/^do \$import\$[\s\S]*\$import\$;$/);
+    expect(sql).toContain(`'draft', false, '${user}'`);
+    expect(sql).toMatch(/public\.gpx_tracks[\s\S]*'::jsonb, false\)\s+on conflict \(id\)/);
+  });
+
+  it('rejects a GPX track that is nowhere near the trek start', () => {
+    expect(() => readGpx(xml, findTrek('valley-of-flowers'))).toThrow(/within 50 km of Govindghat/);
   });
 });

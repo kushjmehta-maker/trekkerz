@@ -124,6 +124,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run db:types` | Regenerate `src/lib/supabase/database.types.ts` from the live schema |
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
+| `npm run db:trek -- <slug> --as <email>` | Import one seed trek and its GPX as a draft for a moderator to publish (see [Contributing trek data](#contributing-trek-data)); `npm run db:prod -- trek …` for production |
 | `npm run db:prod -- <task>` | Run a task against **production** using `.env.prod.local` (owner only), e.g. `npm run db:prod -- backup` or `npm run db:prod -- advisors` |
 | `npm run media:buran-ghati` | Rebuild the Buran Ghati story media and manifest from the raw files in `photos/buran-ghati/` (see [Trek stories](#trek-stories-photos-and-clips)) |
 
@@ -341,6 +342,24 @@ route map and photos under each itinerary day. Other trek pages are unchanged.
 A new trek page reaches production through the app (step 1 above, then a moderator publishes it);
 the page name becomes the slug. In the seed, `catalog: false` keeps a trek in development data but
 out of `db:catalog` until its content is checked.
+
+A trek written in the seed can also be imported from the command line, with its GPX:
+
+```bash
+npm run db:prod -- trek buran-ghati --as someone@example.com          # production (owner only)
+npm run db:trek -- buran-ghati --as verified@trekkerz.test            # try it on development first
+npm run db:trek -- buran-ghati --as you@example.com --gpx path/to/track.gpx
+```
+
+- It creates the trek, itinerary and gear as a real (not sample) **draft** owned by the `--as`
+  account, which must have signed in once. The GPX (default `supabase/seed/gpx/<slug>.gpx`) is
+  checked like an upload, and stored using `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from
+  the env file (add both to `.env.prod.local` for production). It is attached unverified.
+- A moderator other than that account publishes it at `/admin/drafts`, which also verifies the track.
+- Running it again updates the same draft. It refuses if the slug belongs to any other trek, or once
+  the draft is published; edit those in the app.
+- The seed GPX files are generated from the seed route and marked as samples; pass `--gpx` with a
+  recorded track when you have one.
 
 ### Deleting an account
 

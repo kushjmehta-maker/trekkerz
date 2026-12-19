@@ -7,7 +7,7 @@ import { gearItems } from './data/catalog.mts';
 
 export const regionId = (slug: string) => seedId(`region:${slug}`);
 export const trekId = (slug: string) => seedId(`trek:${slug}`);
-const gearId = (key: string) => seedId(`gear:${key}`);
+export const gearId = (key: string) => seedId(`gear:${key}`);
 const catalogTreks = treks.filter((t) => t.catalog !== false);
 
 const baseGear = [
@@ -15,7 +15,46 @@ const baseGear = [
   'headlamp', 'bottles', 'backpack', 'daypack', 'poles', 'sunscreen', 'firstaid',
 ];
 
-function gearFor(t: (typeof treks)[number]) {
+type Trek = (typeof treks)[number];
+
+/** The page content of a trek, without its status or sample flag. */
+export function trekRow(t: Trek) {
+  return {
+    id: trekId(t.slug),
+    region_id: regionId(t.region),
+    slug: t.slug,
+    name: t.name,
+    summary: t.summary,
+    difficulty: t.difficulty,
+    max_altitude_m: t.maxAltitudeM,
+    distance_km: t.distanceKm,
+    duration_days: t.days.length,
+    best_months: smallintArray(t.bestMonths),
+    start_point: point(t.start.lat, t.start.lon),
+    start_point_name: t.start.name,
+    route: t.route ? lineString(t.route.map(([lat, lon]) => [lat, lon])) : null,
+    permits_text: t.permits,
+    access_text: t.access,
+    medical_help_text: t.medical,
+    network_text: t.network,
+    safety_notes: t.safetyNotes ?? null,
+  };
+}
+
+export function dayRows(t: Trek) {
+  return t.days.map((d, i) => ({
+    id: seedId(`day:${t.slug}:${i + 1}`),
+    trek_id: trekId(t.slug),
+    day_number: i + 1,
+    title: d.title,
+    distance_km: d.km,
+    start_alt_m: d.from,
+    end_alt_m: d.to,
+    description: d.text,
+  }));
+}
+
+export function gearFor(t: Trek) {
   const rows: Array<{ key: string; required: boolean; note: string | null }> = baseGear.map((key) => ({
     key,
     required: true,
@@ -57,46 +96,11 @@ export function catalogStatements({ sample }: { sample: boolean }): string[] {
     'treks',
     upsert(
       'public.treks',
-      included.map((t) => ({
-        id: trekId(t.slug),
-        region_id: regionId(t.region),
-        slug: t.slug,
-        name: t.name,
-        summary: t.summary,
-        difficulty: t.difficulty,
-        max_altitude_m: t.maxAltitudeM,
-        distance_km: t.distanceKm,
-        duration_days: t.days.length,
-        best_months: smallintArray(t.bestMonths),
-        start_point: point(t.start.lat, t.start.lon),
-        start_point_name: t.start.name,
-        route: t.route ? lineString(t.route.map(([lat, lon]) => [lat, lon])) : null,
-        permits_text: t.permits,
-        access_text: t.access,
-        medical_help_text: t.medical,
-        network_text: t.network,
-        safety_notes: t.safetyNotes ?? null,
-        status: 'published',
-        is_sample: sample,
-      })),
+      included.map((t) => ({ ...trekRow(t), status: 'published', is_sample: sample })),
       'id',
     ),
     `delete from public.trek_days where trek_id in (${includedIds});`,
-    insert(
-      'public.trek_days',
-      included.flatMap((t) =>
-        t.days.map((d, i) => ({
-          id: seedId(`day:${t.slug}:${i + 1}`),
-          trek_id: trekId(t.slug),
-          day_number: i + 1,
-          title: d.title,
-          distance_km: d.km,
-          start_alt_m: d.from,
-          end_alt_m: d.to,
-          description: d.text,
-        })),
-      ),
-    ),
+    insert('public.trek_days', included.flatMap(dayRows)),
   );
 
   section(

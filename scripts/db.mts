@@ -1,15 +1,20 @@
 // Database tasks against the Supabase project in SUPABASE_DB_URL.
-// Usage: node --env-file=.env.local scripts/db.mts <migrate|catalog|seed|backup|advisors|types|query "<sql>">
+// Usage: node --env-file=.env.local scripts/db.mts <migrate|catalog|seed|trek|backup|advisors|types|query "<sql>">
 // `npm run db:<task>` targets the development project in .env.local. `npm run db:prod -- <task>`
 // reads .env.prod.local instead (owner only; Next.js never loads that file). A SUPABASE_DB_URL
 // already set in the shell wins over both files.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { homedir, tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const root = resolve(import.meta.dirname, '..');
-const cli = resolve(root, 'node_modules/.bin/supabase');
+// The CLI's JavaScript entry point, run with this Node. The .bin shim is a .cmd file on Windows,
+// which spawnSync cannot start without a shell.
+const cli = resolve(root, 'node_modules/supabase/dist/supabase.js');
 const dbUrl = process.env.SUPABASE_DB_URL;
 
 if (!dbUrl) {
@@ -18,7 +23,7 @@ if (!dbUrl) {
 }
 
 function supabase(args: string[], capture = false): string {
-  const result = spawnSync(cli, [...args, `--remote=${dbUrl}`], {
+  const result = spawnSync(process.execPath, [cli, ...args, `--remote=${dbUrl}`], {
     cwd: root,
     stdio: capture ? ['inherit', 'pipe', 'inherit'] : 'inherit',
     encoding: 'utf8',
@@ -27,6 +32,18 @@ function supabase(args: string[], capture = false): string {
     process.exit(result.status ?? 1);
   }
   return result.stdout ?? '';
+}
+
+function queryRows(sql: string): Array<Record<string, unknown>> {
+  const out = supabase(['db', 'query', '--yes', '--output-format', 'json', sql], true);
+  // CLI 3.x prints a bare array of rows; older versions wrapped it as { rows }.
+  const parsed = JSON.parse(out.slice(out.search(/[[{]/)));
+  return (Array.isArray(parsed) ? parsed : parsed.rows) as Array<Record<string, unknown>>;
+}
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
 }
 
 function node(script: string) {
@@ -60,14 +77,81 @@ switch (task) {
     node('supabase/seed/upload-files.mts');
     break;
   }
+  case 'trek': {
+    const { values, positionals } = parseArgs({
+      args: process.argv.slice(3),
+      allowPositionals: true,
+      options: { as: { type: 'string' }, gpx: { type: 'string' } },
+    });
+    const [slug] = positionals;
+    if (!slug || !values.as) fail('Usage: scripts/db.mts trek <slug> --as <account email> [--gpx <file>]');
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const secret = process.env.SUPABASE_SECRET_KEY;
+    if (!url || !secret) fail('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY are required to upload the GPX file.');
+
+    // The import reuses the app's GPX parser, which imports through the @/ alias. Map it to src/,
+    // let extensionless imports find their .ts file, and load src/ files as TypeScript modules.
+    const src = pathToFileURL(resolve(root, 'src')).href;
+    registerHooks({
+      resolve(specifier, context, next) {
+        const spec = specifier.startsWith('@/') ? pathToFileURL(resolve(root, 'src', specifier.slice(2))).href : specifier;
+        const asModule = (result: ReturnType<typeof next>) =>
+          result.url.startsWith(src) && result.url.endsWith('.ts') ? { ...result, format: 'module-typescript' } : result;
+        try {
+          return asModule(next(spec, context));
+        } catch (error) {
+          for (const ext of ['.ts', '.tsx', '/index.ts']) {
+            try {
+              return asModule(next(spec + ext, context));
+            } catch {}
+          }
+          throw error;
+        }
+      },
+    });
+    const { blockReason, findTrek, gpxStoragePath, importIds, importSql, preflightSql, readGpx } = await import(
+      '../supabase/seed/trek-import.mts'
+    );
+    const { createClient } = await import('@supabase/supabase-js');
+
+    let trek;
+    let xml;
+    let geojson;
+    try {
+      trek = findTrek(slug);
+      xml = readFileSync(values.gpx ?? resolve(root, 'supabase/seed/gpx', `${slug}.gpx`), 'utf8');
+      geojson = readGpx(xml, trek);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
+
+    const [account] = queryRows(preflightSql(slug, values.as));
+    if (!account) fail(`No account with a profile for ${values.as}. Sign in to the app once with that email first.`);
+    const userId = String(account.user_id);
+    const blocked = blockReason(account.existing as Parameters<typeof blockReason>[0], slug, userId);
+    if (blocked) fail(blocked);
+
+    const storagePath = gpxStoragePath(userId, slug);
+    const { error } = await createClient(url, secret, { auth: { persistSession: false } })
+      .storage.from('gpx')
+      .upload(storagePath, xml, { contentType: 'application/gpx+xml', upsert: true });
+    if (error) fail(`GPX upload to gpx/${storagePath} failed: ${error.message}`);
+
+    const sqlFile = resolve(mkdtempSync(resolve(tmpdir(), 'trekkerz-')), 'trek.sql');
+    writeFileSync(sqlFile, importSql(trek, userId, geojson));
+    supabase(['db', 'query', '--yes', '--file', sqlFile]);
+    rmSync(resolve(sqlFile, '..'), { recursive: true, force: true });
+    console.log(
+      `Imported ${trek.name} as a draft owned by ${values.as}, with its GPX track. A moderator other than ` +
+        `that account publishes it at /admin/drafts/${importIds(slug).trek}.`,
+    );
+    break;
+  }
   case 'backup': {
     // A JSON snapshot of every table (the schema is in supabase/migrations), plus the list of
     // stored files. It contains personal data, so it is written outside the repository and
     // readable only by you. Supabase Pro adds daily backups with point-in-time recovery.
-    const query = (sql: string) => {
-      const out = supabase(['db', 'query', '--yes', '--output-format', 'json', sql], true);
-      return JSON.parse(out.slice(out.indexOf('{'))).rows as Array<Record<string, unknown>>;
-    };
+    const query = queryRows;
     const stamp = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}-utc`;
     const dir = resolve(homedir(), 'trekkerz-backups', stamp);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -108,6 +192,6 @@ switch (task) {
     break;
   }
   default:
-    console.error('Usage: scripts/db.mts <migrate|catalog|seed|backup|advisors|types|query>');
+    console.error('Usage: scripts/db.mts <migrate|catalog|seed|trek|backup|advisors|types|query>');
     process.exit(1);
 }
