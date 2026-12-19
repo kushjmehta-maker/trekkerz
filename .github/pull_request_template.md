@@ -14,3 +14,5 @@
       `npm run db:types` committed, tests in `tests/integration/`
 - [ ] No secrets, personal data or production data in the code, tests or screenshots
 - [ ] README or CONTRIBUTING updated if setup or behaviour changed
+- [ ] Content needed in production after merge (for example a trek page) is listed under "How to check it";
+      merging never copies data (see CONTRIBUTING, "What reaches production, and how")
