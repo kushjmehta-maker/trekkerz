@@ -14,7 +14,7 @@ export default function RevisionsPage({ searchParams }: PageProps<'/admin/revisi
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('review.editsTitle')}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-card" />}>
         <AdminFrame area="content" path="/admin/revisions">
           <Queue searchParams={searchParams} />
         </AdminFrame>
@@ -56,7 +56,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<'/admin/revisio
           </h2>
           <ul className="space-y-2">
             {newPages.map((draft) => (
-              <li key={draft.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-4">
+              <li key={draft.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border bg-card p-4">
                 <div className="space-y-1">
                   <p className="font-medium">{draft.name}</p>
                   <Contributor author={draft.creator} date={draft.created_at} />
@@ -76,7 +76,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<'/admin/revisio
           </h2>
           <ul className="space-y-2">
             {edits.map((revision) => (
-              <li key={revision.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-4">
+              <li key={revision.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border bg-card p-4">
                 <div className="space-y-1">
                   <p className="font-medium">{t('contribute.editOf', { name: revision.treks?.name ?? '' })}</p>
                   {revision.note ? <p className="text-sm">{revision.note}</p> : null}

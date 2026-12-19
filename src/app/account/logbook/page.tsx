@@ -34,7 +34,7 @@ export default function LogbookPage() {
         <h1 className="text-2xl font-semibold">{t('logbook.pageTitle')}</h1>
         <p className="text-muted-foreground">{t('logbook.intro')}</p>
       </div>
-      <Suspense fallback={<Skeleton className="h-[32rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[32rem] w-full rounded-card" />}>
         <LogbookContent />
       </Suspense>
     </div>

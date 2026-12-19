@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: t('operator.title'), robots: { index:
 export default function OperatorOverviewPage({ params }: PageProps<'/operator/[operatorId]'>) {
   return (
     <OperatorShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <OperatorFrame params={params} section="overview">
           {(operator) => <Overview operator={operator} />}
         </OperatorFrame>

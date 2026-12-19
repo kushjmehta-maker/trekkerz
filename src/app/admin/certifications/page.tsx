@@ -16,7 +16,7 @@ export default function CertificationsPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('review.certsTitle')}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin/certifications">
           <Certifications />
         </AdminFrame>
@@ -40,7 +40,7 @@ async function Certifications() {
   return (
     <ul className="space-y-3">
       {certs.map((cert) => (
-        <li key={cert.id} className="space-y-3 rounded-xl border bg-card p-4">
+        <li key={cert.id} className="space-y-3 rounded-card border bg-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
               <p className="font-medium">

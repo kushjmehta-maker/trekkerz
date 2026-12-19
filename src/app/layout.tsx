@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist_Mono, Hanken_Grotesk, Piazzolla } from 'next/font/google';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SkipLink } from '@/components/layout/skip-link';
@@ -8,8 +8,13 @@ import { t } from '@/lib/i18n';
 import './globals.css';
 import { ServiceWorkerRegister } from '@/components/offline/service-worker-register';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const display = Piazzolla({
+  variable: '--font-piazzolla',
+  subsets: ['latin'],
+});
+
+const body = Hanken_Grotesk({
+  variable: '--font-hanken',
   subsets: ['latin'],
 });
 
@@ -35,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <SkipLink />
         <SiteHeader />
@@ -48,3 +53,4 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     </html>
   );
 }
+

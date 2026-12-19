@@ -24,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export default function BookPage({ params }: PageProps<'/book/[batchId]'>) {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8">
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-card" />}>
         <BookContent params={params} />
       </Suspense>
     </div>

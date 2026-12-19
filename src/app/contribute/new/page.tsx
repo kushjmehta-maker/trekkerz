@@ -19,7 +19,7 @@ export default function NewTrekPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t('contribute.newTitle')}</h1>
         <p className="text-muted-foreground">{t('contribute.newIntro')}</p>
       </header>
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-card" />}>
         <NewTrek />
       </Suspense>
     </div>

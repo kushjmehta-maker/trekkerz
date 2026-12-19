@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Compass, HeartPulse, Map, NotebookPen, Scale } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { SampleBanner } from '@/components/common/sample-banner';
+import { Photo } from '@/components/common/photo';
 import { TrekCard } from '@/components/treks/trek-card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader } from '@/components/ui/card';
 import { getTrekSummaries } from '@/lib/data/treks';
 import { t, type MessageKey } from '@/lib/i18n';
 
 const pillars = [
-  { key: 'atlas', icon: Map, href: '/treks' },
-  { key: 'compare', icon: Scale, href: '/operators' },
-  { key: 'logbook', icon: NotebookPen, href: '/account/logbook' },
-  { key: 'nextTrek', icon: Compass, href: '/next-trek' },
+  { key: 'atlas', href: '/treks' },
+  { key: 'compare', href: '/operators' },
+  { key: 'logbook', href: '/account/logbook' },
+  { key: 'nextTrek', href: '/next-trek' },
 ] as const;
 
 const HOME_TREK_COUNT = 6;
@@ -24,11 +23,11 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 export default function HomePage() {
   return (
     <>
-      <section className="border-b bg-gradient-to-b from-secondary/70 to-background">
-        <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:py-20">
-          <h1 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">{t('home.heroTitle')}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{t('home.heroBody')}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+      <section className="wrap grid items-center gap-x-(--gap-columns) gap-y-10 py-10 md:min-h-[calc(100svh-4rem)] md:grid-cols-12 md:py-12">
+        <div className="md:col-span-6 lg:col-span-5">
+          <h1 className="max-w-[14ch] text-display-s leading-[1.04] lg:text-display">{t('home.heroTitle')}</h1>
+          <p className="lead mt-6 text-ink-2">{t('home.heroBody')}</p>
+          <div className="mt-9 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link href="/treks">{t('home.ctaBrowse')}</Link>
             </Button>
@@ -37,47 +36,72 @@ export default function HomePage() {
             </Button>
           </div>
         </div>
+        <Photo
+          photo="peak"
+          slot="home-hero"
+          priority
+          position="50% 30%"
+          sizes="(min-width: 64rem) 55vw, (min-width: 48rem) 50vw, 100vw"
+          className="aspect-[4/3] rounded-card md:col-span-6 md:aspect-[4/5] md:max-h-[680px] lg:col-span-7 lg:aspect-auto lg:h-[min(72svh,720px)]"
+        />
       </section>
 
-      <section aria-labelledby="pillars-title" className="mx-auto w-full max-w-6xl px-4 py-12">
-        <h2 id="pillars-title" className="text-2xl font-semibold">
-          {t('home.pillarsTitle')}
-        </h2>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map(({ key, icon: Icon, href }) => (
-            <li key={key}>
-              <Card className="relative h-full gap-3 py-5 transition-shadow hover:shadow-md has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
-                <CardHeader className="gap-2 px-5">
-                  <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
-                  <h3 className="font-semibold">
-                    <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl hover:underline">
-                      {t(`home.pillars.${key}.title` as MessageKey)}
-                    </Link>
-                  </h3>
-                  <CardDescription>{t(`home.pillars.${key}.body` as MessageKey)}</CardDescription>
-                </CardHeader>
-              </Card>
+      <section aria-labelledby="pillars-title" className="wrap grid gap-x-(--gap-columns) gap-y-10 pt-(--section-gap-s) md:grid-cols-12">
+        <div className="md:col-span-5">
+          <h2 id="pillars-title" className="max-w-[16ch] text-section leading-[1.08]">
+            {t('home.pillarsTitle')}
+          </h2>
+          <Photo photo="trail" slot="home-trail" sizes="40vw" position="35% 50%" className="mt-10 hidden aspect-[4/5] rounded-card md:block" />
+        </div>
+        <ul className="divide-y divide-rule border-y border-rule md:col-span-7 md:self-end">
+          {pillars.map(({ key, href }) => (
+            <li key={key} className="group relative py-8 md:py-10">
+              <h3 className="flex items-baseline justify-between gap-6 text-title">
+                <Link href={href} className="outline-none after:absolute after:inset-0 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[0.2em]">
+                  {t(`home.pillars.${key}.title` as MessageKey)}
+                </Link>
+                <ArrowRight
+                  className="size-5 shrink-0 translate-y-0.5 text-brand transition-transform duration-200 ease-out group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </h3>
+              <p className="mt-3 max-w-[52ch] text-ink-2">{t(`home.pillars.${key}.body` as MessageKey)}</p>
+              <span className="pointer-events-none absolute inset-0 rounded-sm group-has-[a:focus-visible]:outline-2 group-has-[a:focus-visible]:outline-focus" aria-hidden="true" />
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="treks-title" className="mx-auto w-full max-w-6xl px-4 py-12">
-        <h2 id="treks-title" className="text-2xl font-semibold">
-          {t('home.treksTitle')}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('home.treksBody')}</p>
+      <section aria-labelledby="treks-title" className="wrap pt-(--section-gap)">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div>
+            <h2 id="treks-title" className="text-section leading-[1.08]">
+              {t('home.treksTitle')}
+            </h2>
+            <p className="mt-3 text-lg text-ink-2">{t('home.treksBody')}</p>
+          </div>
+        </div>
         <TrekGrid />
       </section>
 
-      <section aria-labelledby="safety-title" className="mx-auto w-full max-w-6xl px-4 py-12">
-        <Alert role="note">
-          <HeartPulse aria-hidden="true" />
-          <AlertTitle id="safety-title" className="font-semibold">
-            {t('home.safetyTitle')}
-          </AlertTitle>
-          <AlertDescription>{t('home.safetyBody')}</AlertDescription>
-        </Alert>
+      <section aria-labelledby="safety-title" className="pt-(--section-gap)">
+        <div className="wrap">
+          <div className="grid overflow-hidden rounded-card bg-paper-2 md:grid-cols-12">
+            <Photo
+              photo="camp"
+              slot="home-camp"
+              sizes="(min-width: 48rem) 40vw, 100vw"
+              position="45% 55%"
+              className="aspect-[3/2] md:col-span-5 md:aspect-auto md:min-h-[420px]"
+            />
+            <div className="flex flex-col justify-center px-6 py-12 md:col-span-7 md:px-14 md:py-16">
+              <h2 id="safety-title" className="text-section leading-[1.08]">
+                {t('home.safetyTitle')}
+              </h2>
+              <p className="lead mt-5 max-w-[46ch] text-ink-2">{t('home.safetyBody')}</p>
+            </div>
+          </div>
+        </div>
       </section>
     </>
   );
@@ -88,17 +112,21 @@ async function TrekGrid() {
   const shown = treks.slice(0, HOME_TREK_COUNT);
   return (
     <>
-      {shown.some((trek) => trek.isSample) ? <SampleBanner className="mt-4" /> : null}
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {shown.some((trek) => trek.isSample) ? <SampleBanner className="mt-8" /> : null}
+      <ul className="mt-10 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-(--gap-columns)">
         {shown.map((trek) => (
           <li key={trek.id}>
             <TrekCard trek={trek} />
           </li>
         ))}
       </ul>
-      <Button asChild variant="outline" className="mt-6">
+      <Button asChild variant="outline" className="mt-10">
         <Link href="/treks">{t('home.seeAll', { count: treks.length })}</Link>
       </Button>
     </>
   );
 }
+
+
+
+

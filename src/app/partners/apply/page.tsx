@@ -22,7 +22,7 @@ export default function PartnerApplyPage() {
         <h1 className="text-2xl font-semibold">{t('partnerApply.title')}</h1>
         <p className="text-muted-foreground">{t('partnerApply.intro')}</p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <Apply />
       </Suspense>
     </div>

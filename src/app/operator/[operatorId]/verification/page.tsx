@@ -22,7 +22,7 @@ type SearchParams = PageProps<'/operator/[operatorId]/verification'>['searchPara
 export default function OperatorVerificationPage({ params, searchParams }: PageProps<'/operator/[operatorId]/verification'>) {
   return (
     <OperatorShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <OperatorFrame params={params} section="verification">
           {(operator) => <Verification operator={operator} searchParams={searchParams} />}
         </OperatorFrame>

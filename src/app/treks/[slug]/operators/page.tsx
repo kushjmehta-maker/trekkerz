@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]/oper
 
 export default function TrekOperatorsPage({ params }: PageProps<'/treks/[slug]/operators'>) {
   return (
-    <Suspense fallback={<Skeleton className="mx-auto my-10 h-96 w-full max-w-5xl rounded-xl" />}>
+    <Suspense fallback={<Skeleton className="mx-auto my-10 h-96 w-full max-w-[72rem] rounded-card" />}>
       <Content params={params} />
     </Suspense>
   );
@@ -56,8 +56,8 @@ async function Content({ params }: { params: PageProps<'/treks/[slug]/operators'
   const offers = await getTrekOperatorOffers(trek.id);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
-      <header className="space-y-3">
+    <div className="wrap max-w-[72rem] space-y-12 pb-8 md:space-y-16">
+      <header className="space-y-5 pt-10 md:pt-16">
         <Breadcrumbs
           items={[
             { label: t('nav.treks'), href: '/treks' },
@@ -66,8 +66,8 @@ async function Content({ params }: { params: PageProps<'/treks/[slug]/operators'
             { label: t('nav.operators') },
           ]}
         />
-        <h1 className="text-2xl font-semibold sm:text-3xl">{t('trekOperators.title', { trek: trek.name })}</h1>
-        <p className="max-w-prose text-muted-foreground">{t('trekOperators.intro')}</p>
+        <h1 className="max-w-[22ch] text-display-s leading-[1.05]">{t('trekOperators.title', { trek: trek.name })}</h1>
+        <p className="lead text-ink-2">{t('trekOperators.intro')}</p>
         {trek.isSample || offers.some((o) => o.operator.isSample) ? <SampleBanner /> : null}
       </header>
 
@@ -76,14 +76,14 @@ async function Content({ params }: { params: PageProps<'/treks/[slug]/operators'
       ) : (
         <>
           <CompareTable offers={offers} trekName={trek.name} />
-          <section aria-labelledby="departures-heading" className="space-y-6">
-            <h2 id="departures-heading" className="text-xl font-semibold">
+          <section aria-labelledby="departures-heading" className="space-y-8">
+            <h2 id="departures-heading" className="text-3xl leading-tight md:text-[2.5rem]">
               {t('trekOperators.departures')}
             </h2>
             {offers.map((offer) => (
-              <div key={offer.operator.id} className="space-y-2">
-                <h3 className="font-semibold">
-                  <Link href={`/operators/${offer.operator.slug}`} className="text-primary underline-offset-4 hover:underline">
+              <div key={offer.operator.id} className="space-y-3">
+                <h3 className="text-xl">
+                  <Link href={`/operators/${offer.operator.slug}`} className="decoration-1 underline-offset-[0.18em] hover:text-brand hover:underline">
                     {offer.operator.name}
                   </Link>
                 </h3>

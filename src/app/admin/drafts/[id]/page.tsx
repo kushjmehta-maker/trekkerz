@@ -30,7 +30,7 @@ const FIELDS = [
 export default function DraftPage({ params }: PageProps<'/admin/drafts/[id]'>) {
   return (
     <AdminShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="content" path="/admin/revisions">
           <Draft params={params} />
         </AdminFrame>
@@ -68,7 +68,7 @@ async function Draft({ params }: { params: PageProps<'/admin/drafts/[id]'>['para
           {lat != null ? ` · ${t('map.coordinates', { lat: lat.toFixed(4), lng: lng.toFixed(4) })}` : ''}
         </p>
       </header>
-      <dl className="divide-y rounded-xl border">
+      <dl className="divide-y rounded-card border">
         {FIELDS.map((key) => (
           <div key={key} className="grid gap-1 p-3 sm:grid-cols-[12rem_1fr]">
             <dt className="text-sm font-medium text-muted-foreground">{t(`review.fields.${key}` as MessageKey)}</dt>

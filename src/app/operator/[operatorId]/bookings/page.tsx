@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: t('operatorBookings.title'), robots: 
 export default function OperatorBookingsPage({ params }: PageProps<'/operator/[operatorId]/bookings'>) {
   return (
     <OperatorShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <OperatorFrame params={params} section="bookings">
           {(operator) => <Bookings operator={operator} />}
         </OperatorFrame>

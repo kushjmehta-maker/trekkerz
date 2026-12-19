@@ -24,7 +24,7 @@ export default function AdminPartnersPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('admin.partners.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin/partners">
           <Partners />
         </AdminFrame>
@@ -123,7 +123,7 @@ async function Partners() {
         ) : (
           <ul className="space-y-4">
             {(pending.data ?? []).map((app) => (
-              <li key={app.id} className="space-y-4 rounded-xl border bg-card p-4">
+              <li key={app.id} className="space-y-4 rounded-card border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-semibold">{app.name}</h3>
                   <Badge variant="secondary">{t(`gear.type.${app.type}`)}</Badge>
@@ -259,7 +259,7 @@ async function Partners() {
             {(partners.data ?? []).map((partner) => {
               const point = parsePoint(partner.location);
               return (
-                <li key={partner.id} className="rounded-xl border bg-card">
+                <li key={partner.id} className="rounded-card border bg-card">
                   <details>
                     <summary className="flex cursor-pointer flex-wrap items-center gap-2 p-4">
                       <span className="font-medium">{partner.name}</span>
@@ -298,7 +298,7 @@ async function Partners() {
             })}
           </ul>
         )}
-        <details className="rounded-xl border bg-card">
+        <details className="rounded-card border bg-card">
           <summary className="cursor-pointer p-4 font-medium">{t('admin.partners.addTitle')}</summary>
           <ManageForm action={savePartner} className="space-y-3 border-t p-4">
             <input type="hidden" name="partnerId" value="" />

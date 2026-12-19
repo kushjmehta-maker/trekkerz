@@ -10,7 +10,7 @@ export function DevLogin() {
   const next = useSearchParams().get('next') ?? '/account';
 
   return (
-    <section aria-labelledby="dev-login-title" className="rounded-xl border border-dashed p-4">
+    <section aria-labelledby="dev-login-title" className="rounded-card border border-dashed p-4">
       <h2 id="dev-login-title" className="text-sm font-semibold">
         {t('auth.devTitle')}
       </h2>

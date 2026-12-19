@@ -27,14 +27,14 @@ export function SafetyBlock(props: SafetyBlockProps) {
     <section
       id="safety"
       aria-labelledby="safety-title"
-      className="scroll-mt-20 space-y-4 rounded-xl border border-warning-foreground/25 bg-warning p-4 text-warning-foreground sm:p-5"
+      className="scroll-mt-32 space-y-6 rounded-card border border-warning-foreground/25 bg-warning p-6 text-warning-foreground md:p-10"
     >
-      <h2 id="safety-title" className="flex items-center gap-2 text-lg font-semibold">
-        <TriangleAlert className="size-5" aria-hidden="true" />
+      <h2 id="safety-title" className="flex items-center gap-3 text-3xl leading-tight md:text-[2.5rem]">
+        <TriangleAlert className="size-7 shrink-0" aria-hidden="true" />
         {t('safety.title')}
       </h2>
 
-      <p className="text-sm">
+      <p className="max-w-[65ch] text-lg">
         {highAltitude ? t('safety.altitude', { altitude: formatAltitude(props.maxAltitudeM) }) : t('safety.lowAltitude')}
       </p>
 
@@ -45,7 +45,7 @@ export function SafetyBlock(props: SafetyBlockProps) {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-8 sm:grid-cols-2">
         <div className="space-y-1.5">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
             <Phone className="size-4" aria-hidden="true" />

@@ -19,9 +19,9 @@ export function Section({
   action?: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-xl font-semibold">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-32 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id={`${id}-title`} className="text-3xl leading-tight md:text-[2.5rem]">
           {title}
         </h2>
         {action}
@@ -40,9 +40,9 @@ export function MapSection({ trek, styleUrl }: { trek: TrekDetail; styleUrl: str
       <div className="flex flex-wrap items-start justify-between gap-3 text-sm text-muted-foreground">
         <div className="space-y-1">
           {trek.startLngLat ? (
-            <p>
-              {t('map.start', { name: trek.startPointName ?? '' })} ·{' '}
-              {t('map.coordinates', { lat: lat!.toFixed(4), lng: lng!.toFixed(4) })} ·{' '}
+            <p className="flex flex-wrap gap-x-4 gap-y-1">
+              <span>{t('map.start', { name: trek.startPointName ?? '' })}</span>
+              <span className="tabular-nums">{t('map.coordinates', { lat: lat!.toFixed(4), lng: lng!.toFixed(4) })}</span>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=13/${lat}/${lng}`}
                 className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
@@ -93,7 +93,7 @@ export function ProfileSection({ trek }: { trek: TrekDetail }) {
 
   return (
     <Section id="profile" title={t('trekPage.profileTitle')}>
-      <figure className="space-y-3 rounded-xl border bg-card p-4">
+      <figure className="space-y-3 rounded-card border bg-card p-4">
         <ElevationProfileChart profile={profile} maxAltitudeM={trek.maxAltitudeM} />
         <figcaption className="space-y-1 text-sm text-muted-foreground">
           <span className="block font-medium text-foreground">
@@ -111,21 +111,21 @@ export function Itinerary({ trek }: { trek: TrekDetail }) {
   if (trek.days.length === 0) return null;
   return (
     <Section id="itinerary" title={t('trekPage.itineraryTitle')}>
-      <ol className="space-y-3">
+      <ol className="border-b">
         {trek.days.map((day) => {
           const from = formatAltitude(day.startAltM);
           const to = formatAltitude(day.endAltM);
           return (
-            <li key={day.dayNumber} className="grid grid-cols-[3.5rem_1fr] gap-3 rounded-xl border bg-card p-4">
-              <span className="text-sm font-semibold text-primary">{t('trekPage.dayLabel', { n: day.dayNumber })}</span>
-              <div className="space-y-1">
-                <h3 className="font-medium">{day.title}</h3>
-                <p className="text-xs text-muted-foreground">
+            <li key={day.dayNumber} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 border-t py-6 sm:grid-cols-[6rem_minmax(0,1fr)]">
+              <span className="font-display text-lg font-semibold text-brand">{t('trekPage.dayLabel', { n: day.dayNumber })}</span>
+              <div className="space-y-1.5">
+                <h3 className="text-xl leading-snug">{day.title}</h3>
+                <p className="text-sm tabular-nums text-muted-foreground">
                   {day.distanceKm
                     ? t('trekPage.dayStats', { km: formatKm(day.distanceKm), from, to })
                     : t('trekPage.dayStatsNoDistance', { from, to })}
                 </p>
-                {day.description ? <p className="text-sm">{day.description}</p> : null}
+                {day.description ? <p className="max-w-[65ch] pt-1">{day.description}</p> : null}
               </div>
             </li>
           );
@@ -143,7 +143,7 @@ export function GettingThere({ trek }: { trek: TrekDetail }) {
   ];
   return (
     <Section id="getting-there" title={t('trekPage.gettingThereTitle')}>
-      <dl className="space-y-3 rounded-xl border bg-card p-4">
+      <dl className="space-y-3 rounded-card border bg-card p-4">
         {rows.map(([label, value]) => (
           <div key={label} className="space-y-0.5">
             <dt className="text-sm font-medium">{label}</dt>
@@ -169,8 +169,8 @@ export function GearList({ trek, partners }: { trek: TrekDetail; partners: GearP
     <Section id="gear" title={t('trekPage.gearTitle')}>
       <div className="grid gap-4 sm:grid-cols-2">
         {categories.map((category) => (
-          <div key={category} className="space-y-2 rounded-xl border bg-card p-4">
-            <h3 className="text-sm font-semibold">{categoryLabel(category)}</h3>
+          <div key={category} className="space-y-2 rounded-card border bg-card p-4">
+            <h3 className="text-lg">{categoryLabel(category)}</h3>
             <ul className="space-y-2">
               {trek.gear
                 .filter((g) => g.category === category)
@@ -199,9 +199,9 @@ function GearPartners({ trekId, partners, startName }: { trekId: string; partner
   const rentals = partners.filter((p) => p.distanceKm !== null);
   const online = partners.filter((p) => p.distanceKm === null);
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Store className="size-4" aria-hidden="true" />
+    <div className="space-y-3 rounded-card border bg-card p-4">
+      <h3 className="flex items-center gap-2 text-lg">
+        <Store className="size-4 text-brand" aria-hidden="true" />
         {t('gear.partnersTitle')}
       </h3>
       {rentals.length === 0 ? <p className="text-sm text-muted-foreground">{t('gear.noRentals')}</p> : null}
@@ -211,8 +211,9 @@ function GearPartners({ trekId, partners, startName }: { trekId: string; partner
             <li key={partner.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm font-medium">{partner.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t(`gear.type.${partner.type}`)} ·{' '}
+                <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                  <span>{t(`gear.type.${partner.type}`)}</span>
+                  <span>
                   {partner.distanceKm === null
                     ? t('gear.online')
                     : partner.distanceKm < 1
@@ -222,6 +223,7 @@ function GearPartners({ trekId, partners, startName }: { trekId: string; partner
                         km: formatKm(partner.distanceKm),
                         start: startName ?? t('gear.theStart'),
                       })}
+                  </span>
                 </p>
               </div>
               <a

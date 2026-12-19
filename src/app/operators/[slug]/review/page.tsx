@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: t('operatorsPage.writeReview'), robot
 export default function ReviewPage({ params }: PageProps<'/operators/[slug]/review'>) {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <ReviewContent params={params} />
       </Suspense>
     </div>

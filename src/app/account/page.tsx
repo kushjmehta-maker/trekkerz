@@ -23,7 +23,7 @@ export default function AccountPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
       <h1 className="text-2xl font-semibold">{t('account.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AccountContent />
       </Suspense>
     </div>

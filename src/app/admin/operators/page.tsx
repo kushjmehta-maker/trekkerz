@@ -24,7 +24,7 @@ export default function AdminOperatorsPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('admin.operators.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin/operators">
           <Operators />
         </AdminFrame>
@@ -119,7 +119,7 @@ async function Operators() {
           const opChecks = new Map((checks.data ?? []).filter((c) => c.operator_id === op.id).map((c) => [c.check_key as OperatorCheck, c]));
           const canVerify = op.verified || missingChecks([...opChecks.keys()]).length === 0;
           return (
-            <li key={op.id} id={`op-${op.id}`} className="space-y-4 rounded-xl border bg-card p-4">
+            <li key={op.id} id={`op-${op.id}`} className="space-y-4 rounded-card border bg-card p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-semibold">{op.name}</h2>
                 {op.listed ? null : <Badge variant="warning">{t('admin.operators.awaiting')}</Badge>}

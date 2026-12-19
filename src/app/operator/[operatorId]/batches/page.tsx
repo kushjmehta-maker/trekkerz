@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: t('operator.nav.batches'), robots: { 
 export default function BatchesPage({ params }: PageProps<'/operator/[operatorId]/batches'>) {
   return (
     <OperatorShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <OperatorFrame params={params} section="batches">
           {(operator) => <Batches operator={operator} />}
         </OperatorFrame>

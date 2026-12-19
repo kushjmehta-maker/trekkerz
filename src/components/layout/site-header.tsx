@@ -7,18 +7,18 @@ import { UserMenu } from './user-menu';
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper">
+      <div className="wrap flex h-16 items-center justify-between gap-2 sm:gap-6">
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex items-center gap-2 rounded-sm font-display text-xl font-semibold tracking-[-0.01em] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           aria-label={t('nav.home')}
         >
-          <Mountain className="size-5 text-primary" aria-hidden="true" />
-          <span>{t('app.name')}</span>
+          <Mountain className="size-5 text-brand" aria-hidden="true" />
+          <span className="max-[22.5rem]:sr-only">{t('app.name')}</span>
         </Link>
-        <div className="flex items-center gap-0.5 sm:gap-3">
-          <nav aria-label={t('nav.primary')} className="flex">
+        <div className="flex items-center gap-0.5 sm:gap-4">
+          <nav aria-label={t('nav.primary')} className="flex sm:gap-2">
             {(
               [
                 ['/treks', t('nav.treks')],
@@ -28,7 +28,7 @@ export function SiteHeader() {
               <Link
                 key={href}
                 href={href}
-                className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground sm:px-3"
+                className="rounded-sm px-2 py-2 text-sm font-medium text-ink-2 underline-offset-[0.4em] transition-colors duration-150 hover:text-ink hover:underline active:text-brand sm:px-3"
               >
                 {label}
               </Link>
@@ -43,3 +43,4 @@ export function SiteHeader() {
     </header>
   );
 }
+

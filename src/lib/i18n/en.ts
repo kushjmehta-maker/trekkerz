@@ -138,6 +138,7 @@ export const en = {
     disclaimer:
       'Trekkerz is an independent guide. Treks are run by the listed operators. Conditions in the mountains change quickly; always check with your operator and local authorities.',
     ranking: 'Operator ranking never depends on payment. Sponsored listings are labelled.',
+    photographs: 'Photographs',
   },
   atlas: {
     title: 'Treks',

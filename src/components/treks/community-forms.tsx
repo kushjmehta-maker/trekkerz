@@ -49,7 +49,7 @@ export function AskQuestionForm({ trekId }: { trekId: string }) {
   const [state, action, pending] = useActionState(askQuestion, idle);
   const error = state.fieldErrors?.body ?? state.fieldErrors?.trekId;
   return (
-    <form action={action} className="space-y-3 rounded-xl border bg-card p-4" noValidate>
+    <form action={action} className="space-y-3 rounded-card border bg-card p-4" noValidate>
       <input type="hidden" name="trekId" value={trekId} />
       <div className="space-y-1.5">
         <Label htmlFor="question-body">{t('community.askLabel')}</Label>
@@ -125,7 +125,7 @@ export function ConditionReportForm({ trekId, defaultDate }: { trekId: string; d
   );
 
   return (
-    <details className="rounded-xl border bg-card p-4" open={state.status === 'error' || undefined}>
+    <details className="rounded-card border bg-card p-4" open={state.status === 'error' || undefined}>
       <summary className="cursor-pointer font-medium">{t('community.reportConditions')}</summary>
       <form action={action} className="mt-4 space-y-3" noValidate>
         <input type="hidden" name="trekId" value={trekId} />

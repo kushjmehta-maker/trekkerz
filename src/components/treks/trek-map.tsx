@@ -36,7 +36,7 @@ export function TrekMap({ name, styleUrl, line, start }: Props) {
       ref={ref}
       role="region"
       aria-label={t('map.region', { name })}
-      className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border bg-muted sm:aspect-[16/9]"
+      className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-card border bg-muted sm:aspect-[16/9]"
     >
       {failed ? (
         <div className="space-y-3 p-4 text-center">

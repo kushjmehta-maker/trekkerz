@@ -18,7 +18,7 @@ const text = (v: string | number | null | undefined) => (v == null ? '' : String
 export default function EditTrekPage({ params }: PageProps<'/treks/[slug]/edit'>) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-card" />}>
         <EditTrek params={params} />
       </Suspense>
     </div>
