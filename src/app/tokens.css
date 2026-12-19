@@ -1,7 +1,7 @@
 @theme static {
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
-  --text-md: 1rem;
+  --text-md: 1.0625rem;
   --text-lg: 1.125rem;
   --text-xl: 1.3125rem;
   --text-2xl: 1.625rem;
@@ -15,26 +15,32 @@
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-error: oklch(52% 0.19 27);
-  /* Pine green accent on warm stone paper. */
-  --color-paper: oklch(0.982 0.006 85);
-  --color-paper-2: oklch(0.955 0.011 85);
-  --color-paper-3: oklch(0.915 0.016 85);
-  --color-surface: oklch(0.993 0.004 85);
-  --color-ink: oklch(0.2 0.015 160);
-  --color-ink-2: oklch(0.34 0.02 160);
-  --color-quiet: oklch(0.47 0.015 70);
-  --color-rule: oklch(0.88 0.012 85);
+  /* Mist & Moss: pine accent on fog paper, sage and moss for the ridges. */
+  --color-paper: oklch(0.978 0.007 115);
+  --color-paper-2: oklch(0.952 0.014 135);
+  --color-paper-3: oklch(0.912 0.02 140);
+  --color-surface: oklch(0.994 0.004 110);
+  --color-ink: oklch(0.23 0.02 160);
+  --color-ink-2: oklch(0.37 0.022 160);
+  --color-quiet: oklch(0.47 0.02 150);
+  --color-rule: oklch(0.895 0.014 135);
+  --color-mist: oklch(0.9 0.025 150);
+  --color-sage: oklch(0.8 0.045 150);
+  --color-moss: oklch(0.6 0.065 152);
   --color-brand: oklch(0.44 0.09 160);
-  --color-brand-deep: oklch(0.27 0.045 165);
+  --color-brand-deep: oklch(0.29 0.05 165);
   --color-brand-ink: oklch(0.982 0.006 160);
   --color-focus: oklch(0.5 0.11 160);
   --font-display: var(--font-piazzolla), ui-serif, Georgia, serif;
   --font-body: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-body);
-  --radius-card: 6px;
+  --radius-card: 22px;
+  --radius-soft: 14px;
+  --radius-big: 32px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px oklch(0.2 0.015 160 / 6%), 0 8px 24px -12px oklch(0.2 0.015 160 / 18%);
-  --tracking-display: -0.015em;
+  --shadow-card: 0 1px 2px oklch(0.3 0.04 160 / 5%), 0 14px 36px -18px oklch(0.3 0.05 160 / 22%);
+  --shadow-lift: 0 2px 4px oklch(0.3 0.04 160 / 6%), 0 24px 48px -20px oklch(0.3 0.06 160 / 30%);
+  --tracking-display: -0.022em;
 }
 :root {
   --space-3xs: 2px;
@@ -65,7 +71,7 @@
   --z-toast: 500;
   --z-tooltip: 600;
   --rule-hair: 1px;
-  --display-weight: 600;
+  --display-weight: 480;
 }
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }

@@ -52,3 +52,6 @@ next-env.d.ts
 
 # copied from node_modules by scripts/copy-maplibre-worker.mjs
 /public/vendor/
+
+# raw trek media (large originals)
+/photos/

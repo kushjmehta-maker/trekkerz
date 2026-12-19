@@ -33,6 +33,15 @@ interface SummaryRow {
   is_sample: boolean;
   updated_at: string;
   regions: { name: string; slug: string } | null;
+  trek_days?: Array<{ day_number: number; start_alt_m: number | null; end_alt_m: number | null }>;
+}
+
+/** Camp-to-camp altitudes: where day 1 starts, then where each day ends. */
+function ridgeFromDays(days: SummaryRow['trek_days']): number[] | null {
+  if (!days?.length) return null;
+  const sorted = [...days].sort((a, b) => a.day_number - b.day_number);
+  const alts = [sorted[0].start_alt_m, ...sorted.map((d) => d.end_alt_m)].filter((a): a is number => a != null);
+  return alts.length >= 2 ? alts : null;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -78,6 +87,7 @@ function toSummary(row: SummaryRow, prices: Map<string, { fromPrice: Money; coun
     updatedAt: row.updated_at,
     fromPrice: price?.fromPrice ?? null,
     upcomingBatches: price?.count ?? 0,
+    ridge: ridgeFromDays(row.trek_days),
   };
 }
 
@@ -94,7 +104,7 @@ export async function getTrekSummaries(): Promise<TrekSummary[]> {
   const [treks, prices] = await Promise.all([
     supabase
       .from('treks')
-      .select(`${SUMMARY_COLUMNS}, regions(name, slug)`)
+      .select(`${SUMMARY_COLUMNS}, regions(name, slug), trek_days(day_number, start_alt_m, end_alt_m)`)
       .eq('status', 'published')
       .order('difficulty')
       .order('name'),

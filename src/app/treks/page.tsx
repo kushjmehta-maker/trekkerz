@@ -39,7 +39,7 @@ async function TrekListing({ searchParams }: { searchParams: PageProps<'/treks'>
 
   return (
     <div className="grid gap-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="rounded-card border bg-card p-5 lg:sticky lg:top-24 lg:self-start">
+      <aside className="rounded-card bg-paper-2 p-6 lg:sticky lg:top-24 lg:self-start">
         <TrekFiltersForm regions={regions} filters={filters} />
       </aside>
       <section aria-labelledby="results-count" className="space-y-6">

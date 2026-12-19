@@ -1,7 +1,9 @@
-/* Hallmark · shape: kept · genre: editorial · theme: brand (pine green and warm stone, chosen by the owner) · redesign: full
- * paper: oklch(0.982 0.006 85) · accent: oklch(0.44 0.09 160) · display: Piazzolla · body: Hanken Grotesk · hero: stage · nav: kept · footer: mast · signature: altitude scale on every trek, drawn from the real summit heights
- * axes: warm paper/book serif/pine · posture: stage · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · shape: kept · genre: editorial · theme: brand (Mist & Moss: pine on fog, chosen by the owner) · redesign: full
+ * paper: oklch(0.978 0.007 115) · accent: oklch(0.44 0.09 160) · display: Piazzolla · body: Hanken Grotesk · hero: stage · nav: kept · footer: mast · signature: every trek drawn as its own ridge, from real camp altitudes on a shared scale
+ * axes: fog paper/soft book serif/pine and moss · posture: stage · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E (photos are library stand-ins), every slot is marked for the owner's own trek photographs */@import "tailwindcss";
+/* Raw trek media is binary; scanning it for class names produces invalid CSS. */
+@source not "../../photos";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./tokens.css";
@@ -57,8 +59,8 @@
 }
 
 :root {
-  --radius: 0.375rem;
-  /* Trekkerz palette: pine green primary from tokens.css, warm stone neutrals, amber for safety notices. */
+  --radius: 0.75rem;
+  /* Trekkerz palette: pine green primary from tokens.css, fog and sage neutrals, soft sand for notices. */
   --background: var(--color-paper);
   --foreground: var(--color-ink);
   --card: var(--color-surface);
@@ -71,16 +73,16 @@
   --secondary-foreground: var(--color-ink-2);
   --muted: var(--color-paper-2);
   --muted-foreground: var(--color-quiet);
-  --accent: oklch(0.95 0.02 150);
+  --accent: oklch(0.94 0.025 150);
   --accent-foreground: oklch(0.3 0.05 160);
   --destructive: oklch(0.55 0.22 27);
-  --warning: oklch(0.96 0.05 85);
-  --warning-foreground: oklch(0.4 0.09 60);
+  --warning: oklch(0.955 0.03 80);
+  --warning-foreground: oklch(0.42 0.07 60);
   --success: oklch(0.94 0.04 155);
   --success-foreground: oklch(0.36 0.08 158);
   --border: var(--color-rule);
   /* Field outlines need 3:1 against the page (WCAG 1.4.11). */
-  --input: oklch(0.64 0.012 85);
+  --input: oklch(0.64 0.018 140);
   --ring: var(--color-focus);
   --chart-1: oklch(0.55 0.1 160);
   --chart-2: oklch(0.65 0.12 85);
@@ -91,7 +93,7 @@
   --sidebar-foreground: var(--color-ink);
   --sidebar-primary: var(--color-brand);
   --sidebar-primary-foreground: var(--color-brand-ink);
-  --sidebar-accent: oklch(0.95 0.02 150);
+  --sidebar-accent: oklch(0.94 0.025 150);
   --sidebar-accent-foreground: oklch(0.3 0.05 160);
   --sidebar-border: var(--color-rule);
   --sidebar-ring: var(--color-focus);
