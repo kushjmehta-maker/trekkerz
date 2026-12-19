@@ -27,9 +27,7 @@ export const en = {
     heroBody:
       'Independent trek pages, side-by-side operator safety disclosures and reviews from trekkers whose completion is verified. Starting with Uttarakhand and Himachal.',
     ctaBrowse: 'Browse treks',
-    pillarsTitle: 'What Trekkerz will do',
-    comingIn: 'Milestone {n}',
-    available: 'Available',
+    pillarsTitle: 'What you can do on Trekkerz',
     pillars: {
       atlas: {
         title: 'Trek Atlas',
@@ -361,8 +359,8 @@ export const en = {
     submitEdit: 'Submit edit for review',
     submitNew: 'Submit trek page for review',
     submitting: 'Submitting…',
-    editSubmitted: 'Thanks! Your edit is waiting for review.',
-    draftSubmitted: 'Thanks! Your trek page is waiting for review.',
+    editSubmitted: 'Thanks. Your edit is waiting for review.',
+    draftSubmitted: 'Thanks. Your trek page is waiting for review.',
     yourContributions: 'Your contributions',
     noContributions: 'No edits or trek pages yet.',
     editOf: 'Edit to {name}',
@@ -1523,7 +1521,7 @@ export const en = {
     descriptionHint: 'For example: down jackets, trekking poles, microspikes and sleeping bags, with daily rates and deposit.',
     submit: 'Send application',
     sending: 'Sending…',
-    sent: 'Thanks! We will check your details and email you.',
+    sent: 'Thanks. We will check your details and email you.',
     pendingNote: 'Thanks for applying. We are checking your details and will email you when we have decided.',
     failed: 'Could not send your application. Please try again.',
     yourApplications: 'Your applications',

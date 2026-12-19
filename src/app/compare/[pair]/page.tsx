@@ -89,7 +89,7 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
       <header className="space-y-4">
         <Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: title }]} />
         {a.isSample || b.isSample ? <SampleBanner /> : null}
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
         <p className="text-muted-foreground">{t('compare.intro', { a: a.name, b: b.name })}</p>
       </header>
 

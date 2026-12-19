@@ -53,7 +53,7 @@ export function SafetyList({ safety }: { safety: SafetyDisclosure | null }) {
       {SAFETY_FIELDS.map((field) => (
         <div key={field} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
           <dt className="text-sm font-medium">{t(`operatorSafety.fields.${field}`)}</dt>
-          <dd className={cn('text-sm whitespace-pre-line', !isDisclosed(safety, field) && 'text-muted-foreground italic')}>
+          <dd className={cn('text-sm whitespace-pre-line', !isDisclosed(safety, field) && 'text-muted-foreground')}>
             {safetyValue(safety, field)}
           </dd>
         </div>

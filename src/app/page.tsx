@@ -4,17 +4,16 @@ import { Compass, HeartPulse, Map, NotebookPen, Scale } from 'lucide-react';
 import { SampleBanner } from '@/components/common/sample-banner';
 import { TrekCard } from '@/components/treks/trek-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader } from '@/components/ui/card';
 import { getTrekSummaries } from '@/lib/data/treks';
 import { t, type MessageKey } from '@/lib/i18n';
 
 const pillars = [
-  { key: 'atlas', icon: Map, milestone: 2, href: '/treks' },
-  { key: 'compare', icon: Scale, milestone: 5, href: '/operators' },
-  { key: 'logbook', icon: NotebookPen, milestone: 4, href: '/account/logbook' },
-  { key: 'nextTrek', icon: Compass, milestone: 7, href: '/next-trek' },
+  { key: 'atlas', icon: Map, href: '/treks' },
+  { key: 'compare', icon: Scale, href: '/operators' },
+  { key: 'logbook', icon: NotebookPen, href: '/account/logbook' },
+  { key: 'nextTrek', icon: Compass, href: '/next-trek' },
 ] as const;
 
 const HOME_TREK_COUNT = 6;
@@ -27,7 +26,7 @@ export default function HomePage() {
     <>
       <section className="border-b bg-gradient-to-b from-secondary/70 to-background">
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:py-20">
-          <h1 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">{t('home.heroTitle')}</h1>
+          <h1 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">{t('home.heroTitle')}</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{t('home.heroBody')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
@@ -45,26 +44,15 @@ export default function HomePage() {
           {t('home.pillarsTitle')}
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map(({ key, icon: Icon, milestone, href }) => (
+          {pillars.map(({ key, icon: Icon, href }) => (
             <li key={key}>
-              <Card className="relative h-full gap-3 py-5 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
+              <Card className="relative h-full gap-3 py-5 transition-shadow hover:shadow-md has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50">
                 <CardHeader className="gap-2 px-5">
-                  <div className="flex items-center justify-between">
-                    <Icon className="size-5 text-primary" aria-hidden="true" />
-                    {href ? (
-                      <Badge variant="success">{t('home.available')}</Badge>
-                    ) : (
-                      <Badge variant="secondary">{t('home.comingIn', { n: milestone })}</Badge>
-                    )}
-                  </div>
+                  <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
                   <h3 className="font-semibold">
-                    {href ? (
-                      <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl hover:underline">
-                        {t(`home.pillars.${key}.title` as MessageKey)}
-                      </Link>
-                    ) : (
-                      t(`home.pillars.${key}.title` as MessageKey)
-                    )}
+                    <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl hover:underline">
+                      {t(`home.pillars.${key}.title` as MessageKey)}
+                    </Link>
                   </h3>
                   <CardDescription>{t(`home.pillars.${key}.body` as MessageKey)}</CardDescription>
                 </CardHeader>
@@ -74,7 +62,7 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section aria-labelledby="treks-title" className="mx-auto w-full max-w-6xl px-4 py-4">
+      <section aria-labelledby="treks-title" className="mx-auto w-full max-w-6xl px-4 py-12">
         <h2 id="treks-title" className="text-2xl font-semibold">
           {t('home.treksTitle')}
         </h2>

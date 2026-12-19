@@ -95,7 +95,7 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
         {trek.isSample ? <SampleBanner /> : null}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trek.name}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{trek.name}</h1>
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline">{difficultyLabel(trek.difficulty)}</Badge>
               <Badge variant="secondary">{trek.regionName}</Badge>

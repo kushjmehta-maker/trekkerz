@@ -19,7 +19,7 @@ function SafetyCell({ offer, field, short = false }: { offer: TrekOperatorOffer;
   const disclosed = isDisclosed(safety, field);
   const text = safetyValue(safety, field);
   return (
-    <span className={cn(!disclosed && 'text-muted-foreground italic', short && 'line-clamp-4')} title={short ? text : undefined}>
+    <span className={cn(!disclosed && 'text-muted-foreground', short && 'line-clamp-4')} title={short ? text : undefined}>
       {text}
     </span>
   );

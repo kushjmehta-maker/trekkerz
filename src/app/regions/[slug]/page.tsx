@@ -48,7 +48,7 @@ async function RegionContent({ params }: { params: PageProps<'/regions/[slug]'>[
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:py-10">
       <header className="space-y-4">
         <Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: region.name }]} />
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('regionPage.title', { region: region.name })}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('regionPage.title', { region: region.name })}</h1>
         <p className="max-w-2xl text-muted-foreground">{t('regionPage.description', { region: region.name })}</p>
         <Link
           href={`/treks?region=${region.slug}`}

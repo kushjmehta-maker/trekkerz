@@ -8,7 +8,7 @@ import { UserMenu } from './user-menu';
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4">
         <Link
           href="/"
           className="flex items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -17,7 +17,7 @@ export function SiteHeader() {
           <Mountain className="size-5 text-primary" aria-hidden="true" />
           <span>{t('app.name')}</span>
         </Link>
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex items-center gap-0.5 sm:gap-3">
           <nav aria-label={t('nav.primary')} className="flex">
             {(
               [

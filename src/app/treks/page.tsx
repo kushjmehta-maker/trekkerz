@@ -19,7 +19,7 @@ export default function TreksPage({ searchParams }: PageProps<'/treks'>) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
       <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t('atlas.title')}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t('atlas.title')}</h1>
         <p className="max-w-2xl text-muted-foreground">{t('atlas.description')}</p>
       </header>
       {/* Filters come from the URL, which is only known per request. */}

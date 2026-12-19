@@ -53,7 +53,7 @@ async function EditTrek({ params }: { params: PageProps<'/treks/[slug]/edit'>['p
         ]}
       />
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">{t('contribute.editTitle', { name: trek.name })}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('contribute.editTitle', { name: trek.name })}</h1>
         <p className="text-muted-foreground">{t('contribute.editIntro')}</p>
       </header>
       <TrekContentForm

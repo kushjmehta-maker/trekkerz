@@ -60,7 +60,7 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold">{operator.name}</h1>
           <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
-          <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="block" />
+          <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="flex" />
         </div>
         <ReportButton entityType="operator" entityId={operator.id} />
         {operator.description ? <p className="max-w-prose whitespace-pre-line">{operator.description}</p> : null}
