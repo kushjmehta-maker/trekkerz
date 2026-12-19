@@ -24,6 +24,7 @@
     "db:advisors": "node --env-file=.env.local scripts/db.mts advisors",
     "db:query": "node --env-file=.env.local scripts/db.mts query",
     "db:prod": "node --env-file=.env.prod.local scripts/db.mts",
+    "media:buran-ghati": "node scripts/trek-media.mts buran-ghati",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -54,6 +55,8 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "exiftool-vendored": "^39.6.0",
+    "ffmpeg-static": "^5.3.0",
     "shadcn": "^4.24.1",
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",

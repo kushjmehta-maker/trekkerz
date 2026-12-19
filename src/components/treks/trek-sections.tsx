@@ -3,9 +3,12 @@ import { Badge } from '@/components/ui/badge';
 import { formatAltitude, formatKm } from '@/lib/format';
 import { t, type MessageKey } from '@/lib/i18n';
 import type { GearPartner } from '@/lib/data/gear';
+import type { TrekStory } from '@/lib/treks/story';
 import type { TrekDetail } from '@/lib/treks/types';
 import { ElevationProfileChart } from './elevation-profile';
+import { DayMoments } from './story/day-moments';
 import { TrekMap } from './trek-map';
+import type { MapPin } from './trek-map-canvas';
 
 export function Section({
   id,
@@ -31,12 +34,31 @@ export function Section({
   );
 }
 
-export function MapSection({ trek, styleUrl }: { trek: TrekDetail; styleUrl: string }) {
+export function MapSection({ trek, styleUrl, story }: { trek: TrekDetail; styleUrl: string; story?: TrekStory | null }) {
   if (!trek.line && !trek.startLngLat) return null;
   const [lng, lat] = trek.startLngLat ?? [];
+  const pins: MapPin[] | undefined = story?.items.map((item) => ({
+    id: item.id,
+    lngLat: [item.lng, item.lat],
+    thumb: item.thumb,
+    label: t('map.pinsLabel', { day: item.day, caption: item.caption }),
+    approx: item.location === 'approx',
+  }));
   return (
     <Section id="map" title={t('trekPage.mapTitle')}>
-      <TrekMap name={trek.name} styleUrl={styleUrl} line={trek.line} start={trek.startLngLat} />
+      <TrekMap name={trek.name} styleUrl={styleUrl} line={trek.line} start={trek.startLngLat} pins={pins} />
+      {pins ? (
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2">
+            <span className="size-3.5 rounded-full border-2 border-brand bg-paper-2" aria-hidden="true" />
+            {t('map.pinsLegendGps')}
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="size-3.5 rounded-full border-2 border-dashed border-brand bg-paper-2" aria-hidden="true" />
+            {t('map.pinsLegendApprox')}
+          </li>
+        </ul>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3 text-sm text-muted-foreground">
         <div className="space-y-1">
           {trek.startLngLat ? (
@@ -107,7 +129,7 @@ export function ProfileSection({ trek }: { trek: TrekDetail }) {
   );
 }
 
-export function Itinerary({ trek }: { trek: TrekDetail }) {
+export function Itinerary({ trek, story }: { trek: TrekDetail; story?: TrekStory | null }) {
   if (trek.days.length === 0) return null;
   return (
     <Section id="itinerary" title={t('trekPage.itineraryTitle')}>
@@ -126,6 +148,7 @@ export function Itinerary({ trek }: { trek: TrekDetail }) {
                     : t('trekPage.dayStatsNoDistance', { from, to })}
                 </p>
                 {day.description ? <p className="max-w-[65ch] pt-1">{day.description}</p> : null}
+                {story ? <DayMoments items={story.items.filter((item) => item.day === day.dayNumber)} /> : null}
               </div>
             </li>
           );

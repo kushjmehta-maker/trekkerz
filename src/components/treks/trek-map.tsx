@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { prefersReducedData, useInView } from '@/hooks/use-in-view';
 import { t } from '@/lib/i18n';
 import type { Position } from '@/lib/treks/types';
+import { useStory } from './story/story-context';
+import type { MapPin } from './trek-map-canvas';
 
 // MapLibre is large; load it only when the map is about to be seen.
 const TrekMapCanvas = dynamic(() => import('./trek-map-canvas'), {
@@ -19,9 +21,11 @@ interface Props {
   styleUrl: string;
   line: Position[] | null;
   start: [number, number] | null;
+  pins?: MapPin[];
 }
 
-export function TrekMap({ name, styleUrl, line, start }: Props) {
+export function TrekMap({ name, styleUrl, line, start, pins }: Props) {
+  const story = useStory();
   const [ref, inView] = useInView<HTMLDivElement>('300px');
   const [requested, setRequested] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -53,7 +57,16 @@ export function TrekMap({ name, styleUrl, line, start }: Props) {
           </Button>
         </div>
       ) : show ? (
-        <TrekMapCanvas key={attempt} styleUrl={styleUrl} line={line} start={start} onError={handleError} />
+        <TrekMapCanvas
+          key={attempt}
+          styleUrl={styleUrl}
+          line={line}
+          start={start}
+          pins={pins}
+          activePinId={story ? story.items[story.index]?.id : null}
+          onPinClick={story?.show}
+          onError={handleError}
+        />
       ) : (
         <Button variant="outline" onClick={() => setRequested(true)}>
           <MapIcon aria-hidden="true" />

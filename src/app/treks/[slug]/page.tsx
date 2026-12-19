@@ -15,6 +15,10 @@ import { GearList, GettingThere, Itinerary, MapSection, ProfileSection, Section 
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrekPageSkeleton } from '@/components/treks/page-skeletons';
+import { StoryProvider } from '@/components/treks/story/story-context';
+import { StoryHero } from '@/components/treks/story/story-hero';
+import { StoryReel } from '@/components/treks/story/story-reel';
+import { getTrekStory } from '@/content/trek-stories';
 import { getTrekCommunity } from '@/lib/data/community';
 import { getGearPartnersForTrek } from '@/lib/data/gear';
 import { getTrekOperatorOffers, type TrekOperatorOffer } from '@/lib/data/operators';
@@ -55,7 +59,7 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]'>): 
   };
 }
 
-const SECTIONS = ['safety', 'operators', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
+const SECTIONS = ['story', 'safety', 'operators', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
 
 // The slug is URL data, so it is read inside <Suspense>: client navigations reuse one shared App Shell
 // (the skeleton) for every trek. Prerendered slugs still ship full HTML because their data is cached.
@@ -79,12 +83,20 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
     getGearPartnersForTrek(trek.id),
   ]);
   const related = relatedTreks(trek, allTreks, 3);
+  const story = getTrekStory(trek.slug);
+  const column = 'wrap max-w-[60rem] space-y-16 md:space-y-24';
 
-  return (
-    <article id="top" className="wrap max-w-[60rem] space-y-16 pb-8 md:space-y-24">
+  // Treks with their own footage open full-bleed: hero, then the reel, then the reference sections.
+  // Content sits in the same 60rem column either way; only the story bands span the page.
+  const inColumn = (children: React.ReactNode) => (story ? <div className={column}>{children}</div> : children);
+
+  const page = (
+    <article id="top" className={story ? 'space-y-16 pb-8 md:space-y-24' : `${column} pb-8`}>
       <JsonLd data={trekJsonLd(trek, siteUrl())} />
+      {story ? <StoryHero trek={trek} story={story} /> : null}
 
-      <header className="space-y-6 pt-10 md:pt-16">
+      {inColumn(<>
+      <header className={story ? 'space-y-6' : 'space-y-6 pt-10 md:pt-16'}>
         <Breadcrumbs
           items={[
             { label: t('nav.treks'), href: '/treks' },
@@ -95,7 +107,7 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
         {trek.isSample ? <SampleBanner /> : null}
         <div className="space-y-5">
           <div className="space-y-4">
-            <h1 className="text-display-s leading-[1.02] lg:text-display">{trek.name}</h1>
+            {story ? null : <h1 className="text-display-s leading-[1.02] lg:text-display">{trek.name}</h1>}
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline">{difficultyLabel(trek.difficulty)}</Badge>
               <Badge variant="secondary">{trek.regionName}</Badge>
@@ -111,12 +123,16 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
             <ReportButton entityType="trek" entityId={trek.id} />
           </div>
         </div>
-        <p className="lead text-ink-2">{trek.summary}</p>
+        {story ? null : <p className="lead text-ink-2">{trek.summary}</p>}
         <SaveOfflineButton slug={trek.slug} name={trek.name} gpxUrl={trek.gpxDownloadUrl} />
       </header>
+      </>)}
 
+      {story ? <StoryReel name={trek.name} chapters={story.chapters} credit={story.credit} /> : null}
+
+      {inColumn(<>
       <div className="space-y-10">
-        <SectionNav hasCompare={related.length > 0} hasMap={Boolean(trek.line || trek.startLngLat)} />
+        <SectionNav hasCompare={related.length > 0} hasMap={Boolean(trek.line || trek.startLngLat)} hasStory={Boolean(story)} />
         <KeyFacts trek={trek} />
       </div>
 
@@ -132,20 +148,25 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
 
       <OperatorsSection trek={trek} offers={offers} />
 
-      <MapSection trek={trek} styleUrl={mapStyleUrl()} />
+      <MapSection trek={trek} styleUrl={mapStyleUrl()} story={story} />
       <ProfileSection trek={trek} />
-      <Itinerary trek={trek} />
+      <Itinerary trek={trek} story={story} />
       <GettingThere trek={trek} />
       <GearList trek={trek} partners={partners} />
       <ConditionReports trekId={trek.id} slug={trek.slug} reports={community.conditions} />
       <Questions trekId={trek.id} slug={trek.slug} questions={community.questions} />
       {related.length > 0 ? <CompareLinks trek={trek} related={related} /> : null}
+      </>)}
     </article>
   );
+
+  return story ? <StoryProvider items={story.items}>{page}</StoryProvider> : page;
 }
 
-function SectionNav({ hasCompare, hasMap }: { hasCompare: boolean; hasMap: boolean }) {
-  const sections = SECTIONS.filter((s) => (s !== 'compare' || hasCompare) && (s !== 'map' || hasMap));
+function SectionNav({ hasCompare, hasMap, hasStory }: { hasCompare: boolean; hasMap: boolean; hasStory: boolean }) {
+  const sections = SECTIONS.filter(
+    (s) => (s !== 'compare' || hasCompare) && (s !== 'map' || hasMap) && (s !== 'story' || hasStory),
+  );
   return (
     <nav
       aria-label={t('trekPage.onThisPage')}

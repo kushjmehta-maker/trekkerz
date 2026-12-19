@@ -29,8 +29,8 @@ describe('seed data', () => {
     expect(DEV_USERS.map((u) => [u.key, u.email])).toEqual(users.map((u) => [u.key, u.email]));
   });
 
-  it('has 12 treks whose itineraries respect their stated max altitude', () => {
-    expect(treks).toHaveLength(12);
+  it('has 13 treks whose itineraries respect their stated max altitude', () => {
+    expect(treks).toHaveLength(13);
     for (const trek of treks) {
       const highestCamp = Math.max(...trek.days.flatMap((d) => [d.from, d.to]));
       expect(highestCamp, trek.slug).toBeLessThanOrEqual(trek.maxAltitudeM);

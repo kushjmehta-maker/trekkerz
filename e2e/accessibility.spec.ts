@@ -7,6 +7,8 @@ const PUBLIC_PAGES = [
   '/treks',
   '/treks/kedarkantha',
   '/treks/kedarkantha/operators',
+  // Trek with its own footage: full-bleed hero, story reel, photo pins on the map.
+  '/treks/buran-ghati',
   '/operators/ridgeline-trek-co',
   // Booked on its own website: "Book on website" buttons and the how-to-book section.
   '/operators/snowline-expeditions',
