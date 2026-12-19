@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Compass, HeartPulse, Map, NotebookPen, Scale } from 'lucide-react';
 import { SampleBanner } from '@/components/common/sample-banner';
@@ -17,6 +18,9 @@ const pillars = [
 ] as const;
 
 const HOME_TREK_COUNT = 6;
+
+// The home page is also reachable at /index (redirected in next.config.ts); one canonical URL.
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default function HomePage() {
   return (

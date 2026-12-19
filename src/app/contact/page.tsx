@@ -3,7 +3,7 @@ import { LegalHeader, LegalNav } from '@/components/legal/legal-page';
 import { t } from '@/lib/i18n';
 import { company } from '@/lib/legal/company';
 
-export const metadata: Metadata = { title: t('contact.title'), description: t('contact.metaDescription') };
+export const metadata: Metadata = { title: t('contact.title'), description: t('contact.metaDescription'), alternates: { canonical: '/contact' } };
 
 function Email({ address }: { address: string }) {
   if (address.startsWith('[')) return <span>{address}</span>;
