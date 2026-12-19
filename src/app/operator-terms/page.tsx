@@ -5,7 +5,7 @@ import { operatorTerms } from '@/lib/legal/content';
 
 const doc = operatorTerms(company);
 
-export const metadata: Metadata = { title: doc.title, description: doc.description };
+export const metadata: Metadata = { title: doc.title, description: doc.description, alternates: { canonical: '/operator-terms' } };
 
 export default function OperatorTermsPage() {
   return <LegalPage document={doc} path="/operator-terms" />;

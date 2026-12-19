@@ -5,7 +5,7 @@ import { termsOfUse } from '@/lib/legal/content';
 
 const doc = termsOfUse(company);
 
-export const metadata: Metadata = { title: doc.title, description: doc.description };
+export const metadata: Metadata = { title: doc.title, description: doc.description, alternates: { canonical: '/terms' } };
 
 export default function TermsPage() {
   return <LegalPage document={doc} path="/terms" />;

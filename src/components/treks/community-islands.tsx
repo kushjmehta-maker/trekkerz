@@ -10,6 +10,8 @@ import { t } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 import { AnswerForm, AskQuestionForm, ConditionReportForm, SaveTrekButton, SubmitButton } from './community-forms';
 
+// Sign-in links carry rel="nofollow": /login is noindex and blocked in robots.txt, so crawlers
+// following them only fill Search Console with "blocked" URLs.
 const loginHref = (slug: string, anchor: string) => `/login?next=${encodeURIComponent(`/treks/${slug}#${anchor}`)}`;
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -19,7 +21,7 @@ export async function SaveTrekIsland({ trekId, slug }: { trekId: string; slug: s
   if (!user) {
     return (
       <Button asChild size="sm" variant="outline">
-        <Link href={loginHref(slug, 'top')}>
+        <Link href={loginHref(slug, 'top')} rel="nofollow">
           <Bookmark aria-hidden="true" />
           {t('trekPage.signInToSave')}
         </Link>
@@ -39,7 +41,7 @@ export async function SaveTrekIsland({ trekId, slug }: { trekId: string; slug: s
 function SignInPrompt({ slug, anchor }: { slug: string; anchor: string }) {
   return (
     <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-      <Link href={loginHref(slug, anchor)} className="font-medium text-primary underline-offset-4 hover:underline">
+      <Link href={loginHref(slug, anchor)} rel="nofollow" className="font-medium text-primary underline-offset-4 hover:underline">
         {t('nav.signIn')}
       </Link>{' '}
       · {t('community.signInToAsk')}
@@ -67,6 +69,7 @@ export async function AnswerIsland({ questionId, slug }: { questionId: string; s
     return (
       <Link
         href={loginHref(slug, 'questions')}
+        rel="nofollow"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
         {t('community.signInToAnswer')}

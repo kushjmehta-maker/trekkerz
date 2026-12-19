@@ -63,6 +63,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Next.js also serves the home page at /index; send it to the one canonical URL.
+  async redirects() {
+    return [{ source: '/index', destination: '/', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/(.*)', headers: securityHeaders },

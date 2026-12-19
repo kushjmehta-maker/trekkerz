@@ -5,7 +5,7 @@ import { privacyPolicy } from '@/lib/legal/content';
 
 const doc = privacyPolicy(company);
 
-export const metadata: Metadata = { title: doc.title, description: doc.description };
+export const metadata: Metadata = { title: doc.title, description: doc.description, alternates: { canonical: '/privacy' } };
 
 export default function PrivacyPage() {
   return <LegalPage document={doc} path="/privacy" />;

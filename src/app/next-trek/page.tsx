@@ -81,7 +81,7 @@ async function Finder({ searchParams }: { searchParams: PageProps<'/next-trek'>[
       </p>
     ) : !user ? (
       <p className="text-sm text-muted-foreground">
-        <Link href="/login?next=%2Fnext-trek" className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href="/login?next=%2Fnext-trek" rel="nofollow" className="font-medium text-primary underline-offset-4 hover:underline">
           {t('nextTrek.signInNote')}
         </Link>
       </p>

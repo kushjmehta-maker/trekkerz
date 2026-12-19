@@ -5,7 +5,7 @@ import { refundPolicy } from '@/lib/legal/content';
 
 const doc = refundPolicy(company);
 
-export const metadata: Metadata = { title: doc.title, description: doc.description };
+export const metadata: Metadata = { title: doc.title, description: doc.description, alternates: { canonical: '/refunds' } };
 
 export default function RefundsPage() {
   return <LegalPage document={doc} path="/refunds" />;
