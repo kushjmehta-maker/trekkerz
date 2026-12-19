@@ -34,15 +34,15 @@ export default function ContactPage() {
         </div>
         <div className="space-y-1">
           <dt className="font-semibold">{t('contact.grievance')}</dt>
-          <dd>{company.grievanceOfficer}</dd>
+          {company.grievanceOfficer ? <dd>{company.grievanceOfficer}</dd> : null}
           <dd>
             <Email address={company.grievanceEmail} />
           </dd>
         </div>
         <div className="space-y-1">
-          <dt className="font-semibold">{t('contact.office')}</dt>
+          <dt className="font-semibold">{company.address ? t('contact.office') : t('contact.business')}</dt>
           <dd>{company.legalName}</dd>
-          <dd>{company.address}</dd>
+          {company.address ? <dd>{company.address}</dd> : null}
         </div>
       </dl>
       <section aria-labelledby="emergency-title" className="space-y-2 rounded-card border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">

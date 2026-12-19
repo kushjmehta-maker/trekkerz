@@ -84,3 +84,29 @@ app on https://trekkerz.in, not through migrations.
 - Merging to `main` deploys https://trekkerz.in automatically.
 - Database migrations reach production only through the **Deploy database** workflow, with the
   owner's approval.
+
+## What reaches production, and how
+
+Merging a pull request does **not** copy any data. Each kind of change has one path:
+
+| Change | Example | How it reaches production |
+| --- | --- | --- |
+| Code, pages, styles | the site redesign | Merge to `main`; Vercel deploys it |
+| Static media in `public/` | `public/treks/buran-ghati/` photos and clips | Merge to `main`; served by Vercel with the code |
+| Database schema | a new table or column | A migration; **Deploy database** applies it to development, then to production once the owner approves |
+| Content (treks, itineraries, operators, users) | the Buran Ghati trek page | Not synced. Production content lives only in production |
+
+Seed data (`supabase/seed/`) is fake data for development, CI and previews. Editing it changes
+nothing on https://trekkerz.in. To get content into production:
+
+- **In the app (preferred):** sign in at https://trekkerz.in. A Verified Trekker adds a page from
+  **Account > Contributions** or uses **Suggest an edit**; a moderator publishes it at
+  `/admin/drafts` or `/admin/revisions`. This is also how a published trek is changed later.
+- **A new trek written in the seed (owner):** `npm run db:prod -- trek <slug> --as <email>`
+  imports it as a draft, with its GPX. It needs `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`
+  and `SUPABASE_DB_URL` for production in `.env.prod.local`. Then a moderator other than that
+  account publishes it at `/admin/drafts`. The command refuses once the trek is published; after
+  that, edit it in the app.
+
+So a trek page can work on your machine and on a preview, and still show 404 on trekkerz.in, until
+its content has been added there. Mention in the pull request when content needs adding.

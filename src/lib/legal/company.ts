@@ -1,19 +1,22 @@
 /**
- * Business details shown on the Terms, Privacy, Refunds and Contact pages. Replace every
- * "[...]" placeholder before launch; until then those pages show a "draft" notice.
+ * Business details shown on the Terms, Privacy, Refunds, Operator terms and Contact pages. A value
+ * left as a "[...]" placeholder makes those pages show a "draft" notice.
  */
 export const company = {
-  legalName: 'Kush Mehta',
-  address: '8242, Tower-8, Prestige High Fields, ISB Road, Financial District, Hyderabad, Telangana 500032, India',
+  /** The business name shown as the party behind Trekkerz. Use the registered name once a company exists. */
+  legalName: 'Trekkerz',
+  /** Business address. Left out for now; the pages show it again once set. */
+  address: null as string | null,
   supportEmail: 'support@trekkerz.in',
   privacyEmail: 'privacy@trekkerz.in',
-  grievanceOfficer: 'Kush Mehta',
+  /** Grievance officer's name. When null, the pages give the role and its email address only. */
+  grievanceOfficer: null as string | null,
   grievanceEmail: 'grievance@trekkerz.in',
   jurisdiction: 'Hyderabad',
   // Working days within which an approved refund is sent to Razorpay.
   refundProcessingDays: 7,
   // ISO date of the last change to the policies.
-  policiesUpdated: '2026-12-18',
+  policiesUpdated: '2026-12-19',
 };
 
 export type Company = typeof company;

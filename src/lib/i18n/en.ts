@@ -108,6 +108,7 @@ export const en = {
     privacy: 'Privacy requests',
     grievance: 'Grievance officer',
     office: 'Business address',
+    business: 'Business',
     emergencyTitle: 'In an emergency on a trek',
     emergency:
       'Trekkerz is not an emergency service. Call 112, India’s emergency number, and tell your trek leader. Each trek page lists the emergency numbers for its region.',
@@ -610,6 +611,7 @@ export const en = {
   auth: {
     title: 'Sign in to Trekkerz',
     intro: 'We will email you a one-time sign-in code. New here? The same step creates your account.',
+    introProviders: 'Continue with your Google or Apple account, or get a one-time code by email. New here? Signing in creates your account.',
     emailLabel: 'Email address',
     sendCode: 'Email me a sign-in code',
     sending: 'Sending…',
@@ -618,8 +620,10 @@ export const en = {
     verify: 'Sign in',
     verifying: 'Signing in…',
     useDifferentEmail: 'Use a different email',
-    or: 'or',
     google: 'Continue with Google',
+    apple: 'Continue with Apple',
+    orEmail: 'or use your email',
+    oauthFailed: 'Sign-in was cancelled or did not finish. Try again, or get a code by email.',
     linkFailed: 'That sign-in link has expired or was opened on a different device. Request a new code.',
     rateLimited: 'Too many sign-in emails were requested. Please wait a few minutes and try again.',
     invalidCode: 'That code is wrong or has expired.',

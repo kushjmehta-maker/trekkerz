@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { DEV_USERS } from '@/lib/auth/dev-users';
 import { safeNextPath } from '@/lib/auth/redirect';
-import { devLoginEnabled, googleAuthEnabled, siteUrl } from '@/lib/env';
+import { devLoginEnabled, oauthProviders, siteUrl, type OAuthProvider } from '@/lib/env';
 import { t } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/server';
 import { emailSchema, otpSchema } from '@/lib/validation/auth';
@@ -67,15 +67,21 @@ export async function emailLogin(_prev: LoginState, formData: FormData): Promise
   return { step: 'code', email: parsed.data.email };
 }
 
-export async function googleLogin(formData: FormData) {
-  if (!googleAuthEnabled()) {
+/** "Continue with Google / Apple": starts the provider's sign-in, which returns to /auth/callback. */
+export async function oauthLogin(formData: FormData) {
+  const provider = field(formData, 'provider') as OAuthProvider;
+  if (!oauthProviders().includes(provider)) {
     redirect('/login');
   }
   const next = safeNextPath(field(formData, 'next'));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+    provider,
+    options: {
+      redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      // Let people with several Google accounts pick one instead of silently reusing the last.
+      queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined,
+    },
   });
   if (error || !data.url) {
     redirect('/login?error=oauth');

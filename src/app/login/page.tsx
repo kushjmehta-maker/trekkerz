@@ -5,7 +5,7 @@ import { DevLogin } from '@/components/auth/dev-login';
 import { LoginForm } from '@/components/auth/login-form';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { devLoginEnabled, googleAuthEnabled } from '@/lib/env';
+import { devLoginEnabled, oauthProviders } from '@/lib/env';
 import { t } from '@/lib/i18n';
 
 export const metadata: Metadata = {
@@ -19,11 +19,11 @@ export default function LoginPage() {
       <Card>
         <CardHeader>
           <h1 className="text-xl font-semibold">{t('auth.title')}</h1>
-          <CardDescription>{t('auth.intro')}</CardDescription>
+          <CardDescription>{oauthProviders().length ? t('auth.introProviders') : t('auth.intro')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Suspense fallback={<Skeleton className="h-28 w-full" />}>
-            <LoginForm googleEnabled={googleAuthEnabled()} />
+            <LoginForm providers={oauthProviders()} />
           </Suspense>
         </CardContent>
         <CardFooter className="flex-col items-start gap-2">

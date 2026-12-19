@@ -51,7 +51,7 @@ direction; content edits for the live site are made on https://trekkerz.in itsel
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same page (`sb_publishable_...`) | app |
 | `SUPABASE_SECRET_KEY` | same page (`sb_secret_...`); server-only, bypasses RLS | confirming Razorpay payments and the webhook; recording gear and "Book on website" clicks (without it, the links still work but clicks are not counted) |
 | `SUPABASE_DB_URL` | Supabase > Connect > Direct connection of the **development** project. URL-encode the password (`@` becomes `%40`) | CLI scripts only |
-| `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` once Google is configured (below) | login page |
+| `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`, `NEXT_PUBLIC_AUTH_APPLE_ENABLED` | `true` once that provider is configured (below) | login page |
 | `DEV_LOGIN_ENABLED` | `true` to show one-click test logins in development | login page |
 | `SEED_USER_PASSWORD` | any random string, 8+ characters | seed and dev login |
 | `NEXT_PUBLIC_MAP_STYLE_URL` | optional MapLibre style JSON; defaults to OpenFreeMap (no key) | trek maps |
@@ -101,12 +101,25 @@ The app emails a code and a sign-in link through Supabase Auth. In the Supabase 
 3. Supabase's built-in email service only delivers to members of your Supabase organisation and is
    heavily rate-limited. Configure custom SMTP (for example Resend) before inviting real users.
 
-### Google sign-in (optional)
+### Google and Apple sign-in (optional)
 
-Create an OAuth client in Google Cloud. The authorised redirect URI is
-`https://<project-ref>.supabase.co/auth/v1/callback`. Enable the Google provider in Supabase >
-Authentication > Sign In / Providers with the client ID and secret, then set
-`NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
+The login page shows **Continue with Google** and **Continue with Apple** above the email code
+when `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` / `NEXT_PUBLIC_AUTH_APPLE_ENABLED` are `true`. Set them only
+after the provider is enabled in Supabase > Authentication > Sign In / Providers, in each project
+(development and production) that should show the button. The redirect URI to register with the
+provider is `https://<project-ref>.supabase.co/auth/v1/callback`.
+
+- **Google** (free): Google Cloud Console > APIs & Services > OAuth consent screen (External; app
+  name Trekkerz; authorised domain `trekkerz.in`; privacy and terms links), then Credentials >
+  Create OAuth client ID > Web application with the redirect URI above. Paste the client ID and
+  secret into Supabase's Google provider.
+- **Apple** (needs the paid Apple Developer Program): create an App ID with Sign in with Apple, a
+  Services ID (its identifier is the client ID; add `<project-ref>.supabase.co` as a domain and the
+  redirect URI above), and a Sign in with Apple key (.p8). Supabase turns the key into the client
+  secret; Apple secrets expire after 6 months, so set a reminder to renew it.
+
+If someone cancels at Google or Apple, they return to the login page with a message and can use
+the email code instead.
 
 ## Scripts
 
@@ -505,7 +518,7 @@ activation.
 5. **Authentication > Emails > SMTP Settings:** use Resend's SMTP (host `smtp.resend.com`, port 465, user
    `resend`, password = a Resend API key, sender on your verified domain). The built-in sender only
    reaches your own team.
-6. Optional: Google sign-in, as described [above](#google-sign-in-optional), with the production
+6. Optional: Google and Apple sign-in, as described [above](#google-and-apple-sign-in-optional), with the production
    Supabase callback URL.
 7. **Project Settings > API Keys:** copy the publishable key, and create a **secret key** for the
    server.
@@ -555,7 +568,7 @@ activation.
    | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | test keys first, then live |
    | `RESEND_API_KEY`, `EMAIL_FROM` | from step 2 |
    | `CLICK_HASH_SALT` | a long random string (`openssl rand -hex 32`) |
-   | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true` only if Google sign-in is set up |
+   | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`, `NEXT_PUBLIC_AUTH_APPLE_ENABLED` | `true` only once that sign-in provider is set up |
 
    Do **not** set `DEV_LOGIN_ENABLED`, `SEED_USER_PASSWORD`, `SUPABASE_DB_URL` or
    `NEXT_PUBLIC_ENABLE_SW` in Vercel. `NEXT_PUBLIC_*` values are baked in at build time, and the
@@ -611,7 +624,7 @@ activation.
 
 **Legal and business** (take advice; these are not engineering decisions)
 
-- [x] Business details in `src/lib/legal/company.ts`: Kush Mehta (sole proprietor), Hyderabad address, grievance officer, Hyderabad jurisdiction, and `support@`, `privacy@` and `grievance@trekkerz.in` (forwarded by ImprovMX). Update the name and address when a company is registered.
+- [ ] Business details in `src/lib/legal/company.ts`: shown as **Trekkerz**, with no address and the grievance officer by role (`grievance@trekkerz.in`); Hyderabad jurisdiction; `support@`, `privacy@` and `grievance@trekkerz.in` forwarded by ImprovMX. India's e-commerce rules (Consumer Protection (E-Commerce) Rules 2020, rule 4) and Razorpay's website check expect the legal name, a business address and the grievance officer's name: set `legalName`, `address` and `grievanceOfficer` once Trekkerz is registered as a company, and before applying to Razorpay.
 - [ ] Have a lawyer review the Terms, Privacy and Cancellation and refund pages (`src/lib/legal/content.ts`), including DPDP Act 2023 compliance and the 18+ age limit.
 - [ ] Have a lawyer review the operator terms (`/operator-terms`). Operators booked on their own website or by contact need nothing more; before any operator takes bookings **On Trekkerz**, agree a written contract: commission (default 10%), cancellation terms, how and when you pay them their share. Payments land in your Razorpay account and payouts are manual today; consider Razorpay Route for automatic split settlements.
 - [ ] Ask a chartered accountant about GST on commission, GST TCS and income-tax TDS (section 194-O) obligations for e-commerce operators, and invoicing.
