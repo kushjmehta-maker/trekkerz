@@ -19,6 +19,7 @@
     "db:migrate": "node --env-file=.env.local scripts/db.mts migrate",
     "db:catalog": "node --env-file=.env.local scripts/db.mts catalog",
     "db:seed": "node --env-file=.env.local scripts/db.mts seed",
+    "db:trek": "node --env-file=.env.local scripts/db.mts trek",
     "db:backup": "node --env-file=.env.local scripts/db.mts backup",
     "db:types": "node --env-file=.env.local scripts/db.mts types",
     "db:advisors": "node --env-file=.env.local scripts/db.mts advisors",
