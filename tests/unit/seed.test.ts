@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEV_USERS } from '@/lib/auth/dev-users';
+import { catalogStatements, trekId } from '../../supabase/seed/catalog.mts';
 import { users } from '../../supabase/seed/data/catalog.mts';
 import { treks } from '../../supabase/seed/data/treks.mts';
 import { lit, nextOccurrence, seedId } from '../../supabase/seed/lib.mts';
@@ -36,5 +37,13 @@ describe('seed data', () => {
       expect(highestCamp, trek.slug).toBeLessThanOrEqual(trek.maxAltitudeM);
       expect(new Set(trek.bestMonths).size, trek.slug).toBe(trek.bestMonths.length);
     }
+  });
+
+  it('seeds unverified treks for development but keeps them out of the production catalog', () => {
+    expect(catalogStatements({ sample: true }).join('\n')).toContain("'buran-ghati'");
+    const production = catalogStatements({ sample: false }).join('\n');
+    expect(production).not.toContain("'buran-ghati'");
+    expect(production).not.toContain(trekId('buran-ghati'));
+    expect(production).toContain("'kedarkantha'");
   });
 });

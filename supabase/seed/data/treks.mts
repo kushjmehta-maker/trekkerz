@@ -71,6 +71,8 @@ export interface SeedTrek {
   /** Waypoints [lat, lon, elevation m] used to build a sample GPX track and the route line. */
   route?: Array<[number, number, number]>;
   winter?: boolean;
+  /** False while the content is unverified: seeded for development, left out of the production catalog. */
+  catalog?: boolean;
   days: SeedDay[];
 }
 
@@ -411,6 +413,7 @@ export const treks: SeedTrek[] = [
     // positions from drone and phone GPS). Verify distances, altitudes and permits before publishing.
     slug: 'buran-ghati',
     name: 'Buran Ghati',
+    catalog: false,
     region: 'himachal-pradesh',
     summary:
       'From the apple villages of the Pabbar valley over the wide Dayara meadows to a 4,572 m snow pass, then a roped slide down a snow wall into Kinnaur.',

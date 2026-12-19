@@ -8,7 +8,7 @@ import { gearItems } from './data/catalog.mts';
 export const regionId = (slug: string) => seedId(`region:${slug}`);
 export const trekId = (slug: string) => seedId(`trek:${slug}`);
 const gearId = (key: string) => seedId(`gear:${key}`);
-const sampleTrekIds = treks.map((t) => lit(trekId(t.slug))).join(', ');
+const catalogTreks = treks.filter((t) => t.catalog !== false);
 
 const baseGear = [
   'shoes', 'socks', 'base', 'pants', 'fleece', 'down', 'shell', 'cap', 'suncap', 'glasses',
@@ -31,6 +31,9 @@ function gearFor(t: (typeof treks)[number]) {
 }
 
 export function catalogStatements({ sample }: { sample: boolean }): string[] {
+  // Development gets every trek; production only the ones whose content has been checked.
+  const included = sample ? treks : catalogTreks;
+  const includedIds = included.map((t) => lit(trekId(t.slug))).join(', ');
   const statements: string[] = [];
   const section = (title: string, ...sql: string[]) => statements.push(`-- ${title}`, ...sql.filter(Boolean));
 
@@ -54,7 +57,7 @@ export function catalogStatements({ sample }: { sample: boolean }): string[] {
     'treks',
     upsert(
       'public.treks',
-      treks.map((t) => ({
+      included.map((t) => ({
         id: trekId(t.slug),
         region_id: regionId(t.region),
         slug: t.slug,
@@ -78,10 +81,10 @@ export function catalogStatements({ sample }: { sample: boolean }): string[] {
       })),
       'id',
     ),
-    `delete from public.trek_days where trek_id in (${sampleTrekIds});`,
+    `delete from public.trek_days where trek_id in (${includedIds});`,
     insert(
       'public.trek_days',
-      treks.flatMap((t) =>
+      included.flatMap((t) =>
         t.days.map((d, i) => ({
           id: seedId(`day:${t.slug}:${i + 1}`),
           trek_id: trekId(t.slug),
@@ -103,10 +106,10 @@ export function catalogStatements({ sample }: { sample: boolean }): string[] {
       gearItems.map((g) => ({ id: gearId(g.key), name: g.name, category: g.category })),
       'id',
     ),
-    `delete from public.trek_gear where trek_id in (${sampleTrekIds});`,
+    `delete from public.trek_gear where trek_id in (${includedIds});`,
     insert(
       'public.trek_gear',
-      treks.flatMap((t) =>
+      included.flatMap((t) =>
         gearFor(t).map((g) => ({ trek_id: trekId(t.slug), gear_item_id: gearId(g.key), required: g.required, note: g.note })),
       ),
     ),
@@ -114,4 +117,4 @@ export function catalogStatements({ sample }: { sample: boolean }): string[] {
   return statements;
 }
 
-export const catalogCounts = { regions: regions.length, treks: treks.length, gearItems: gearItems.length };
+export const catalogCounts = { regions: regions.length, treks: catalogTreks.length, gearItems: gearItems.length };
