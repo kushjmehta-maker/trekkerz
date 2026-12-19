@@ -16,10 +16,10 @@ export default function NewTrekPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">{t('contribute.newTitle')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('contribute.newTitle')}</h1>
         <p className="text-muted-foreground">{t('contribute.newIntro')}</p>
       </header>
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-card" />}>
         <NewTrek />
       </Suspense>
     </div>

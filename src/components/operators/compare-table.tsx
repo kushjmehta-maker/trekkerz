@@ -19,7 +19,7 @@ function SafetyCell({ offer, field, short = false }: { offer: TrekOperatorOffer;
   const disclosed = isDisclosed(safety, field);
   const text = safetyValue(safety, field);
   return (
-    <span className={cn(!disclosed && 'text-muted-foreground italic', short && 'line-clamp-4')} title={short ? text : undefined}>
+    <span className={cn(!disclosed && 'text-muted-foreground', short && 'line-clamp-4')} title={short ? text : undefined}>
       {text}
     </span>
   );
@@ -39,7 +39,7 @@ export function CompareTable({ offers, trekName }: { offers: TrekOperatorOffer[]
       label: t('trekOperators.columns.price'),
       render: (o) => {
         const price = cheapestOpen(o);
-        return price ? formatMoney(price.amountMinor, price.currency) : <span className="text-muted-foreground">–</span>;
+        return price ? formatMoney(price.amountMinor, price.currency) : <span className="text-muted-foreground">{t('trekOperators.noDeparture')}</span>;
       },
     },
     { label: t('trekOperators.columns.batchSize'), render: (o) => <SafetyCell offer={o} field="maxBatchSize" /> },
@@ -70,16 +70,16 @@ export function CompareTable({ offers, trekName }: { offers: TrekOperatorOffer[]
   ];
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <div className="relative overflow-x-auto rounded-card border bg-card">
       <table className="w-full min-w-[36rem] border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{t('trekOperators.title', { trek: trekName })}</caption>
         <thead>
           <tr>
-            <td className="sticky left-0 z-10 w-36 border-b bg-background" />
+            <td className="sticky left-0 z-10 w-36 border-b bg-card" />
             {offers.map((offer, index) => (
-              <th key={offer.operator.id} scope="col" className="min-w-52 border-b p-3 align-top font-normal">
+              <th key={offer.operator.id} scope="col" className="min-w-52 border-b p-4 align-top font-normal">
                 <span className="block text-xs text-muted-foreground">#{index + 1}</span>
-                <Link href={`/operators/${offer.operator.slug}`} className="text-base font-semibold text-primary underline-offset-4 hover:underline">
+                <Link href={`/operators/${offer.operator.slug}`} className="font-display text-lg font-semibold decoration-1 underline-offset-[0.18em] hover:text-brand hover:underline">
                   {offer.operator.name}
                 </Link>
                 <span className="mt-1 block">
@@ -92,7 +92,7 @@ export function CompareTable({ offers, trekName }: { offers: TrekOperatorOffer[]
         <tbody>
           {rows.map((row) => (
             <tr key={row.label}>
-              <th scope="row" className="sticky left-0 z-10 border-b bg-background py-3 pr-3 align-top text-xs font-medium text-muted-foreground">
+              <th scope="row" className="sticky left-0 z-10 border-b bg-card py-3 pr-3 pl-4 align-top text-xs font-medium text-muted-foreground">
                 {row.label}
               </th>
               {offers.map((offer) => (

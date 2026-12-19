@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: t('operator.nav.safety'), robots: { i
 export default function SafetyPage({ params }: PageProps<'/operator/[operatorId]/safety'>) {
   return (
     <OperatorShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <OperatorFrame params={params} section="safety">
           {(operator) => <Safety operator={operator} />}
         </OperatorFrame>

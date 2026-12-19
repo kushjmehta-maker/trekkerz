@@ -49,11 +49,11 @@ export function RatingLine({ avg, count, className }: { avg: number | null; coun
 /** Every safety field, always shown. Missing answers read "Not disclosed". */
 export function SafetyList({ safety }: { safety: SafetyDisclosure | null }) {
   return (
-    <dl className="divide-y rounded-lg border">
+    <dl className="divide-y rounded-card border bg-card">
       {SAFETY_FIELDS.map((field) => (
-        <div key={field} className="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4">
+        <div key={field} className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6">
           <dt className="text-sm font-medium">{t(`operatorSafety.fields.${field}`)}</dt>
-          <dd className={cn('text-sm whitespace-pre-line', !isDisclosed(safety, field) && 'text-muted-foreground italic')}>
+          <dd className={cn('text-sm whitespace-pre-line', !isDisclosed(safety, field) && 'text-muted-foreground')}>
             {safetyValue(safety, field)}
           </dd>
         </div>
@@ -84,7 +84,7 @@ export function BatchList({
 }) {
   if (batches.length === 0) return <p className="text-sm text-muted-foreground">{t('operatorsPage.noBatches')}</p>;
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y rounded-card border bg-card">
       {batches.map((batch) => {
         const open = batch.status === 'open' && batch.seatsLeft > 0;
         const cta = departureCta({ open, verified, onlineBooking, method: bookingMethod });
@@ -96,8 +96,8 @@ export function BatchList({
             ? t('operatorsPage.availabilityOnSite')
             : t('operatorsPage.seatsLeft', { count: batch.seatsLeft });
         return (
-          <li key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div className="space-y-0.5">
+          <li key={batch.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="space-y-1">
               {showTrek ? (
                 <Link href={`/treks/${batch.trekSlug}`} className="font-medium text-primary underline-offset-4 hover:underline">
                   {batch.trekName}
@@ -107,8 +107,11 @@ export function BatchList({
                 <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden="true" />
                 {formatDateRange(batch.startDate, batch.endDate)}
               </p>
-              <p className="text-sm text-muted-foreground">
-                {formatMoney(batch.price.amountMinor, batch.price.currency)} {t('operatorsPage.perPerson')} · {availability}
+              <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+                <span className="tabular-nums">
+                  {formatMoney(batch.price.amountMinor, batch.price.currency)} {t('operatorsPage.perPerson')}
+                </span>
+                <span>{availability}</span>
               </p>
             </div>
             {cta === 'website' ? (
@@ -150,7 +153,7 @@ export function ReviewList({ reviews }: { reviews: OperatorReview[] }) {
   return (
     <ul className="space-y-4">
       {reviews.map((review) => (
-        <li key={review.id} className="space-y-2 rounded-lg border p-4">
+        <li key={review.id} className="space-y-3 rounded-card border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span role="img" className="inline-flex items-center gap-1 font-medium" aria-label={t('reviewForm.stars', { n: review.ratingOverall })}>
               {Array.from({ length: 5 }, (_, i) => (
@@ -183,17 +186,19 @@ export function ReviewList({ reviews }: { reviews: OperatorReview[] }) {
             {review.trekkedOn ? <span>{t('operatorsPage.trekkedOn', { date: formatDate(review.trekkedOn) })}</span> : null}
           </p>
           {review.ratingSafety || review.ratingGuides || review.ratingFood ? (
-            <p className="text-sm">
+            <p className="flex flex-wrap gap-x-4 text-sm tabular-nums">
               {[
                 review.ratingSafety ? `${t('operatorsPage.ratingSafety')} ${review.ratingSafety}/5` : null,
                 review.ratingGuides ? `${t('operatorsPage.ratingGuides')} ${review.ratingGuides}/5` : null,
                 review.ratingFood ? `${t('operatorsPage.ratingFood')} ${review.ratingFood}/5` : null,
               ]
                 .filter(Boolean)
-                .join(' · ')}
+                .map((rating) => (
+                  <span key={rating}>{rating}</span>
+                ))}
             </p>
           ) : null}
-          {review.body ? <p className="text-sm whitespace-pre-line">{review.body}</p> : null}
+          {review.body ? <p className="max-w-[65ch] whitespace-pre-line">{review.body}</p> : null}
           <div className="flex justify-end">
             <ReportButton entityType="review" entityId={review.id} />
           </div>

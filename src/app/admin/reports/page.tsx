@@ -17,7 +17,7 @@ export default function ReportsPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('admin.reports.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin/reports">
           <Reports />
         </AdminFrame>
@@ -65,7 +65,7 @@ async function Reports() {
       {reports.map((report) => {
         const target = targets.get(report.entity_id) ?? null;
         return (
-          <li key={report.id} className="space-y-3 rounded-xl border bg-card p-4">
+          <li key={report.id} className="space-y-3 rounded-card border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="outline">{t(`admin.reports.entity.${report.entity_type}` as MessageKey)}</Badge>
               <span className="text-xs text-muted-foreground">

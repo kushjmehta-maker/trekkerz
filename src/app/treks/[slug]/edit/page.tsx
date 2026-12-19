@@ -18,7 +18,7 @@ const text = (v: string | number | null | undefined) => (v == null ? '' : String
 export default function EditTrekPage({ params }: PageProps<'/treks/[slug]/edit'>) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] w-full rounded-card" />}>
         <EditTrek params={params} />
       </Suspense>
     </div>
@@ -53,7 +53,7 @@ async function EditTrek({ params }: { params: PageProps<'/treks/[slug]/edit'>['p
         ]}
       />
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">{t('contribute.editTitle', { name: trek.name })}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('contribute.editTitle', { name: trek.name })}</h1>
         <p className="text-muted-foreground">{t('contribute.editIntro')}</p>
       </header>
       <TrekContentForm

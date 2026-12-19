@@ -52,9 +52,9 @@ export default function PublicProfilePage({ params }: PageProps<'/u/[handle]'>) 
 function ProfileSkeleton() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-10">
-      <Skeleton className="h-24 w-full rounded-xl" />
-      <Skeleton className="h-40 w-full rounded-xl" />
-      <Skeleton className="h-64 w-full rounded-xl" />
+      <Skeleton className="h-24 w-full rounded-card" />
+      <Skeleton className="h-40 w-full rounded-card" />
+      <Skeleton className="h-64 w-full rounded-card" />
     </div>
   );
 }

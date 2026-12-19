@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export default function BookingPage({ params }: PageProps<'/account/bookings/[id]'>) {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
-      <Suspense fallback={<Skeleton className="h-[32rem] w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-[32rem] w-full rounded-card" />}>
         <BookingDetail params={params} />
       </Suspense>
     </div>

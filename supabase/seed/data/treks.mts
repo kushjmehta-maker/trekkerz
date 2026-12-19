@@ -71,6 +71,8 @@ export interface SeedTrek {
   /** Waypoints [lat, lon, elevation m] used to build a sample GPX track and the route line. */
   route?: Array<[number, number, number]>;
   winter?: boolean;
+  /** False while the content is unverified: seeded for development, left out of the production catalog. */
+  catalog?: boolean;
   days: SeedDay[];
 }
 
@@ -404,6 +406,47 @@ export const treks: SeedTrek[] = [
       { title: 'Pin side camp to Tiya', km: 12, from: 4500, to: 4000, text: 'Descend into the Pin valley.' },
       { title: 'Tiya to Mudh', km: 14, from: 4000, to: 3800, text: 'Walk through Spiti landscape to Mudh village.' },
       { title: 'Mudh to Kaza', km: 0, from: 3800, to: 3800, text: 'Drive to Kaza.' },
+    ],
+  },
+  {
+    // Drafted in June 2026 from public sources and the owner's own crossing (camp and pass
+    // positions from drone and phone GPS). Verify distances, altitudes and permits before publishing.
+    slug: 'buran-ghati',
+    name: 'Buran Ghati',
+    catalog: false,
+    region: 'himachal-pradesh',
+    summary:
+      'From the apple villages of the Pabbar valley over the wide Dayara meadows to a 4,572 m snow pass, then a roped slide down a snow wall into Kinnaur.',
+    difficulty: 4,
+    maxAltitudeM: 4572,
+    distanceKm: 40,
+    bestMonths: [5, 6, 9, 10],
+    start: { name: 'Janglik', lat: 31.3172, lon: 78.0096 },
+    permits: 'Forest permits for camping, usually arranged by the operator. No inner-line permit is needed for the Barua exit.',
+    access:
+      'Nearest railhead: Shimla (narrow gauge from Kalka). Airports at Shimla (Jubbarhatti) and Chandigarh. Janglik is about 155 km from Shimla, 8 to 10 hours by road via Rohru and Chirgaon. Exit is at Barua, near Sangla.',
+    medical: 'Community health centre at Chirgaon; civil hospital at Rohru. On the Kinnaur side, the nearest hospital is at Sangla.',
+    network: 'Patchy beyond Chirgaon; a weak BSNL signal is sometimes possible at Janglik. None from Dayara until Barua.',
+    safetyNotes:
+      'Below the pass is a steep snow wall that is usually descended on a fixed rope; go with a team that carries rope and harnesses. Start for the pass before dawn, when the snow is firm, and keep a turnaround time. Loose rock below Litham and stream crossings rise through the day.',
+    route: [
+      [31.3172, 78.0096, 2865],
+      [31.338, 78.062, 3386],
+      [31.3637, 78.1024, 3600],
+      [31.377, 78.1386, 4100],
+      [31.3876, 78.1457, 4572],
+      [31.3985, 78.1489, 4269],
+      [31.418, 78.158, 3275],
+      [31.4682, 78.1785, 2355],
+    ],
+    days: [
+      { title: 'Shimla to Janglik', km: 0, from: 2200, to: 2865, text: 'Long drive via Rohru and Chirgaon to the last village on the road.' },
+      { title: 'Janglik to Dayara', km: 7.5, from: 2865, to: 3386, text: 'Through fir and oak forest onto the Dayara meadows, the widest grass of the trek.' },
+      { title: 'Dayara to Litham', km: 6, from: 3386, to: 3600, text: 'Rolling walk into the Litham cirque, where meltwater streams braid under snow walls.' },
+      { title: 'Chandranahan lakes and back', km: 7, from: 3600, to: 3600, text: 'Day climb over moraine and old snow to the glacial tarns that feed the Pabbar, about 4,000 m.' },
+      { title: 'Litham to Dhunda', km: 4.5, from: 3600, to: 4100, text: 'Short, steep climb to the high camp below the pass. Rest and drink water.' },
+      { title: 'Cross Buran Ghati to Munirang', km: 8.5, from: 4100, to: 3275, text: 'Pre-dawn start up snow to the 4,572 m pass, a roped descent of the snow wall, then down through birch forest.' },
+      { title: 'Munirang to Barua, drive to Shimla', km: 7, from: 3275, to: 2355, text: 'Descend past apple orchards to Barua and drive back via Sangla.' },
     ],
   },
 ];

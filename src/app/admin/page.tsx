@@ -15,7 +15,7 @@ export default function AdminPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('admin.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin">
           <Overview />
         </AdminFrame>
@@ -39,7 +39,7 @@ interface Metrics {
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="rounded-card border bg-card p-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
       {sub ? <dd className="text-xs text-muted-foreground">{sub}</dd> : null}
@@ -73,7 +73,7 @@ async function Overview() {
         </h2>
         <dl className="grid gap-3 sm:grid-cols-3">
           {queues.map(([label, value, href]) => (
-            <div key={label} className="relative rounded-xl border bg-card p-4 hover:shadow-md">
+            <div key={label} className="relative rounded-card border bg-card p-4 hover:shadow-md">
               <dt className="text-sm text-muted-foreground">
                 <Link href={href} className="after:absolute after:inset-0">
                   {t(label)}

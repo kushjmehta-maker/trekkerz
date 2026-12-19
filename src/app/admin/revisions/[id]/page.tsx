@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: t('review.navEdits'), robots: { index
 export default function RevisionPage({ params }: PageProps<'/admin/revisions/[id]'>) {
   return (
     <AdminShell>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="content" path="/admin/revisions">
           <Revision params={params} />
         </AdminFrame>
@@ -73,7 +73,7 @@ async function Revision({ params }: { params: PageProps<'/admin/revisions/[id]'>
       ) : null}
 
       {Object.keys(diff.fields ?? {}).length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-card border">
           <table className="w-full min-w-[36rem] text-sm">
             <thead className="bg-muted/60">
               <tr>

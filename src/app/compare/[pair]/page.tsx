@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { SampleBanner } from '@/components/common/sample-banner';
+import { PageHead } from '@/components/layout/page-head';
 import { JsonLd } from '@/components/seo/json-ld';
 import { MonthStrip } from '@/components/treks/key-facts';
 import { ComparePageSkeleton } from '@/components/treks/page-skeletons';
@@ -68,15 +69,15 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
     [t('trek.region'), (trek) => trek.regionName],
     [t('trek.difficultyLabel'), (trek) => t('trek.difficultyValue', { level: trek.difficulty, label: difficultyLabel(trek.difficulty) })],
     [t('trek.maxAltitude'), (trek) => formatAltitude(trek.maxAltitudeM)],
-    [t('trek.duration'), (trek) => (trek.durationDays ? t('trek.days', { count: trek.durationDays }) : '–')],
-    [t('trek.distance'), (trek) => (trek.distanceKm ? t('trek.distanceValue', { km: formatKm(trek.distanceKm) }) : '–')],
+    [t('trek.duration'), (trek) => (trek.durationDays ? t('trek.days', { count: trek.durationDays }) : '-')],
+    [t('trek.distance'), (trek) => (trek.distanceKm ? t('trek.distanceValue', { km: formatKm(trek.distanceKm) }) : '-')],
     [t('trek.bestMonths'), (trek) => <MonthStrip months={trek.bestMonths} />],
     [t('trek.price'), price],
   ];
   const title = t('compare.title', { a: a.name, b: b.name });
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:py-10">
+    <div className="wrap max-w-[60rem] space-y-16 pb-8 md:space-y-20">
       <JsonLd
         data={{
           '@context': 'https://schema.org',
@@ -86,38 +87,43 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
           ]),
         }}
       />
-      <header className="space-y-4">
-        <Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: title }]} />
-        {a.isSample || b.isSample ? <SampleBanner /> : null}
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-        <p className="text-muted-foreground">{t('compare.intro', { a: a.name, b: b.name })}</p>
-      </header>
+      <PageHead
+        className="pb-0 md:pb-0"
+        before={
+          <>
+            <Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: title }]} />
+            {a.isSample || b.isSample ? <SampleBanner /> : null}
+          </>
+        }
+        title={title}
+        lead={t('compare.intro', { a: a.name, b: b.name })}
+      />
 
-      <section aria-labelledby="highlights-title" className="space-y-3">
-        <h2 id="highlights-title" className="text-xl font-semibold">
+      <section aria-labelledby="highlights-title" className="space-y-6">
+        <h2 id="highlights-title" className="text-3xl leading-tight md:text-[2.5rem]">
           {t('compare.highlights')}
         </h2>
-        <ul className="list-disc space-y-1.5 pl-5">
+        <ul className="max-w-[65ch] list-disc space-y-2 pl-5 text-lg marker:text-brand">
           {compareHighlights(a, b).map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="table-title" className="space-y-3">
-        <h2 id="table-title" className="text-xl font-semibold">
+      <section aria-labelledby="table-title" className="space-y-6">
+        <h2 id="table-title" className="text-3xl leading-tight md:text-[2.5rem]">
           {t('compare.table')}
         </h2>
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="relative overflow-x-auto rounded-card border bg-card">
           <table className="w-full min-w-[32rem] text-sm">
-            <thead className="bg-muted/60">
+            <thead className="bg-paper-2">
               <tr>
                 <th scope="col" className="w-1/4 p-3 text-left font-medium text-muted-foreground">
                   {t('compare.attribute')}
                 </th>
                 {[a, b].map((trek) => (
-                  <th key={trek.id} scope="col" className="p-3 text-left font-semibold">
-                    <Link href={`/treks/${trek.slug}`} className="underline-offset-4 hover:underline">
+                  <th key={trek.id} scope="col" className="p-4 text-left">
+                    <Link href={`/treks/${trek.slug}`} className="font-display text-lg font-semibold decoration-1 underline-offset-[0.18em] hover:text-brand hover:underline">
                       {trek.name}
                     </Link>
                   </th>
@@ -127,11 +133,11 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
             <tbody>
               {rows.map(([label, render]) => (
                 <tr key={label} className="border-t">
-                  <th scope="row" className="p-3 text-left font-medium text-muted-foreground">
+                  <th scope="row" className="p-4 text-left font-medium text-muted-foreground">
                     {label}
                   </th>
-                  <td className="p-3 align-top">{render(a)}</td>
-                  <td className="p-3 align-top">{render(b)}</td>
+                  <td className="p-4 align-top">{render(a)}</td>
+                  <td className="p-4 align-top">{render(b)}</td>
                 </tr>
               ))}
             </tbody>
@@ -146,11 +152,11 @@ async function CompareContent({ params }: { params: PageProps<'/compare/[pair]'>
         </p>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {[a, b].map((trek) => (
-          <Card key={trek.id} className="py-4">
-            <CardContent className="space-y-1 px-4">
-              <p className="text-sm text-muted-foreground">{trek.summary}</p>
+          <Card key={trek.id} className="py-6">
+            <CardContent className="space-y-3 px-6">
+              <p className="text-ink-2">{trek.summary}</p>
               <Link href={`/treks/${trek.slug}`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
                 {t('compare.viewTrek', { name: trek.name })}
               </Link>

@@ -11,7 +11,7 @@ export function Results({ result }: { result: NextTrekResult }) {
   const { suggestions, limits } = result;
   return (
     <section aria-labelledby="results-title" className="space-y-5">
-      <h2 id="results-title" className="text-xl font-semibold">
+      <h2 id="results-title" className="text-3xl leading-tight">
         {t('nextTrek.resultsTitle')}
       </h2>
       {suggestions.length === 0 ? (
@@ -22,17 +22,19 @@ export function Results({ result }: { result: NextTrekResult }) {
           {result.relaxed ? <p className="text-sm text-muted-foreground">{t('nextTrek.relaxedNote')}</p> : null}
           <ol className="space-y-4">
             {suggestions.map(({ trek, reasons, cautions }, index) => (
-              <li key={trek.id} className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+              <li key={trek.id} className="space-y-3 rounded-card border bg-card p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <p className="text-xs font-medium text-muted-foreground">#{index + 1}</p>
-                    <h3 className="text-lg font-semibold">
-                      <Link href={`/treks/${trek.slug}`} className="text-primary underline-offset-4 hover:underline">
+                    <h3 className="text-2xl leading-tight">
+                      <Link href={`/treks/${trek.slug}`} className="decoration-1 underline-offset-[0.18em] hover:text-brand hover:underline">
                         {trek.name}
                       </Link>
                     </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {trek.regionName} · {t('trek.days', { count: trek.durationDays ?? '–' })} · {formatAltitude(trek.maxAltitudeM)}
+                    <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+                      <span>{trek.regionName}</span>
+                      <span>{t('trek.days', { count: trek.durationDays ?? '-' })}</span>
+                      <span className="tabular-nums">{formatAltitude(trek.maxAltitudeM)}</span>
                     </p>
                   </div>
                   <Badge variant="outline">{difficultyLabel(trek.difficulty)}</Badge>

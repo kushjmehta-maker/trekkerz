@@ -56,7 +56,7 @@ export function TrekContentForm(props: Props) {
 
   if (state.status === 'success') {
     return (
-      <div className="space-y-4 rounded-xl border bg-card p-6 text-center">
+      <div className="space-y-4 rounded-card border bg-card p-6 text-center">
         <CircleCheck className="mx-auto size-8 text-primary" aria-hidden="true" />
         <p role="status" className="font-medium">
           {state.message}

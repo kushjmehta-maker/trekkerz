@@ -19,7 +19,7 @@ export default function BookingsPage() {
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
       <Breadcrumbs items={[{ label: t('account.title'), href: '/account' }, { label: t('bookings.title') }]} />
       <h1 className="text-2xl font-semibold">{t('bookings.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-card" />}>
         <BookingList />
       </Suspense>
     </div>
@@ -48,7 +48,7 @@ async function BookingList() {
     );
   }
   return (
-    <ul className="divide-y rounded-xl border">
+    <ul className="divide-y rounded-card border">
       {bookings.map((booking) => (
         <li key={booking.id}>
           <Link href={`/account/bookings/${booking.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50">

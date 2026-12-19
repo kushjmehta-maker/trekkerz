@@ -20,7 +20,7 @@ export default function RegisterOperatorPage() {
         <h1 className="text-2xl font-semibold">{t('operator.registerTitle')}</h1>
         <p className="text-muted-foreground">{t('operator.registerIntro')}</p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <RegisterForm />
       </Suspense>
     </div>

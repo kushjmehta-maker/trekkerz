@@ -73,7 +73,7 @@ export function SaveOfflineButton({ slug, name, gpxUrl }: { slug: string; name: 
   return (
     <div className="space-y-1">
       <Button type="button" variant="outline" size="sm" onClick={save} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CloudDownload aria-hidden="true" />}
+        {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CloudDownload aria-hidden="true" />}
         {busy ? t('offline.saving') : t('offline.save')}
       </Button>
       {error ? (

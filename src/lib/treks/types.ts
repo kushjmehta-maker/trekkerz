@@ -19,6 +19,8 @@ export interface TrekSummary {
   /** Cheapest open batch that has not started yet, if any. */
   fromPrice: Money | null;
   upcomingBatches: number;
+  /** Overnight altitudes in metres, start first, for the ridge drawing. Null when the itinerary lacks them. */
+  ridge?: number[] | null;
 }
 
 export interface EmergencyInfo {

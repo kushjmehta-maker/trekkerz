@@ -10,20 +10,35 @@ setWorkerUrl(`/vendor/maplibre/maplibre-gl-worker-${getVersion()}.mjs`);
 
 const PRIMARY = '#2f6b52';
 
+/** A photo or clip from the trek story, drawn as a thumbnail pin. */
+export interface MapPin {
+  id: string;
+  lngLat: [number, number];
+  thumb: string;
+  label: string;
+  approx: boolean;
+}
+
 export interface TrekMapCanvasProps {
   styleUrl: string;
   line: Position[] | null;
   start: [number, number] | null;
+  pins?: MapPin[];
+  activePinId?: string | null;
+  onPinClick?: (id: string) => void;
   onError: () => void;
 }
 
-export default function TrekMapCanvas({ styleUrl, line, start, onError }: TrekMapCanvasProps) {
+export default function TrekMapCanvas({ styleUrl, line, start, pins, activePinId, onPinClick, onError }: TrekMapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const onErrorRef = useRef(onError);
+  const onPinClickRef = useRef(onPinClick);
+  const pinElements = useRef(new Map<string, HTMLElement>());
 
   useEffect(() => {
     onErrorRef.current = onError;
-  }, [onError]);
+    onPinClickRef.current = onPinClick;
+  }, [onError, onPinClick]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -70,8 +85,35 @@ export default function TrekMapCanvas({ styleUrl, line, start, onError }: TrekMa
     });
     if (start) new Marker({ color: PRIMARY }).setLngLat(start).addTo(map);
 
-    return () => map.remove();
-  }, [styleUrl, line, start]);
+    const elements = pinElements.current;
+    for (const pin of pins ?? []) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `story-pin block size-9 overflow-hidden rounded-full border-2 bg-white bg-cover bg-center shadow-md ${pin.approx ? 'border-dashed border-white/90' : 'border-white'}`;
+      el.style.backgroundImage = `url("${pin.thumb}")`;
+      el.setAttribute('aria-label', pin.label);
+      el.title = pin.label;
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        onPinClickRef.current?.(pin.id);
+      });
+      elements.set(pin.id, el);
+      new Marker({ element: el }).setLngLat(pin.lngLat).addTo(map);
+    }
+
+    return () => {
+      elements.clear();
+      map.remove();
+    };
+  }, [styleUrl, line, start, pins]);
+
+  useEffect(() => {
+    for (const [id, el] of pinElements.current) {
+      el.setAttribute('data-active', String(id === activePinId));
+      if (id === activePinId) el.setAttribute('aria-current', 'true');
+      else el.removeAttribute('aria-current');
+    }
+  }, [activePinId, pins]);
 
   // MapLibre's CSS forces position: relative on the map container, so size it from an absolute wrapper.
   return (

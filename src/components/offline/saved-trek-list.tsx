@@ -9,7 +9,7 @@ export function SavedTrekList() {
   const treks = useSavedTreks();
   if (treks.length === 0) return <p className="text-muted-foreground">{t('offline.none')}</p>;
   return (
-    <ul className="divide-y rounded-xl border">
+    <ul className="divide-y rounded-card border">
       {treks.map((trek) => (
         <li key={trek.slug}>
           <a href={trek.path} className="block p-4 hover:bg-muted/50">

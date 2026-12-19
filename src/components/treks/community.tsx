@@ -40,7 +40,7 @@ export function ConditionReports({
       ) : (
         <ul className="space-y-3">
           {reports.map((report) => (
-            <li key={report.id} className="space-y-2 rounded-xl border bg-card p-4">
+            <li key={report.id} className="space-y-2 rounded-card border bg-card p-4">
               <p className="text-sm font-semibold">{t('community.observed', { date: formatDate(report.observedOn) })}</p>
               <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
                 {(
@@ -85,7 +85,7 @@ export function Questions({ trekId, slug, questions }: { trekId: string; slug: s
       ) : (
         <ul className="space-y-4">
           {questions.map((question) => (
-            <li key={question.id} className="space-y-3 rounded-xl border bg-card p-4">
+            <li key={question.id} className="space-y-3 rounded-card border bg-card p-4">
               <div className="space-y-1">
                 <p className="font-medium">{question.body}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">

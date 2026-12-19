@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { HeartPulse } from 'lucide-react';
 import { SampleBanner } from '@/components/common/sample-banner';
+import { PageHead } from '@/components/layout/page-head';
 import { QuizForm } from '@/components/next-trek/quiz-form';
 import { Results } from '@/components/next-trek/results';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -23,12 +24,9 @@ export const metadata: Metadata = {
 
 export default function NextTrekPage({ searchParams }: PageProps<'/next-trek'>) {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold">{t('nextTrek.title')}</h1>
-        <p className="text-muted-foreground">{t('nextTrek.intro')}</p>
-      </div>
-      <Suspense fallback={<Skeleton className="h-[28rem] w-full rounded-xl" />}>
+    <div className="wrap max-w-[56rem] space-y-8">
+      <PageHead className="pb-2 md:pb-4" title={t('nextTrek.title')} lead={t('nextTrek.intro')} />
+      <Suspense fallback={<Skeleton className="h-[28rem] w-full rounded-card" />}>
         <Finder searchParams={searchParams} />
       </Suspense>
       <Alert>
@@ -95,7 +93,7 @@ async function Finder({ searchParams }: { searchParams: PageProps<'/next-trek'>[
           <Results result={result} />
         </>
       ) : null}
-      <section aria-label={t('nextTrek.title')} className="space-y-4 rounded-xl border p-4 sm:p-6">
+      <section aria-label={t('nextTrek.title')} className="space-y-5 rounded-card border bg-card p-5 sm:p-8">
         {logbookNote}
         <QuizForm answers={answers} />
       </section>

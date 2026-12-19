@@ -20,7 +20,7 @@ test('a Verified Trekker proposes an edit with a GPX track and a moderator publi
     await expect(page.getByText(/25 points, [\d.]+ km, highest point 3,700 m/)).toBeVisible();
     await page.getByLabel('Note for the reviewer').fill('Walked this in Sept 2026; track recorded on my phone.');
     await page.getByRole('button', { name: 'Submit edit for review' }).click();
-    await expect(page.getByText('Thanks! Your edit is waiting for review.')).toBeVisible();
+    await expect(page.getByText('Thanks. Your edit is waiting for review.')).toBeVisible();
 
     await signIn(page, 'moderator', '/admin/revisions');
     await page.getByRole('listitem').filter({ hasText: 'Edit to Beas Kund' }).getByRole('link', { name: 'Review' }).click();

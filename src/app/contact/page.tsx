@@ -45,7 +45,7 @@ export default function ContactPage() {
           <dd>{company.address}</dd>
         </div>
       </dl>
-      <section aria-labelledby="emergency-title" className="space-y-2 rounded-xl border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">
+      <section aria-labelledby="emergency-title" className="space-y-2 rounded-card border border-warning-foreground/25 bg-warning p-4 text-warning-foreground">
         <h2 id="emergency-title" className="font-semibold">
           {t('contact.emergencyTitle')}
         </h2>

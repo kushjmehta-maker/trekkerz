@@ -23,7 +23,7 @@ export default function AdminUsersPage({ searchParams }: PageProps<'/admin/users
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('admin.users.title')}</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
         <AdminFrame area="admin" path="/admin/users">
           <Users searchParams={searchParams} />
         </AdminFrame>
@@ -70,7 +70,7 @@ async function Users({ searchParams }: { searchParams: PageProps<'/admin/users'>
         {(profiles ?? []).map((profile) => {
           const userRoles = (roles ?? []).filter((r) => r.user_id === profile.user_id);
           return (
-            <li key={profile.user_id} className="space-y-3 rounded-xl border bg-card p-4">
+            <li key={profile.user_id} className="space-y-3 rounded-card border bg-card p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={`/u/${profile.handle}`} className="font-semibold text-primary underline-offset-4 hover:underline">
                   {profile.display_name}

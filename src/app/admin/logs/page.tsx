@@ -17,7 +17,7 @@ export default function LogsPage() {
   return (
     <AdminShell>
       <h1 className="text-2xl font-semibold">{t('review.logsTitle')}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-card" />}>
         <AdminFrame area="staff" path="/admin/logs">
           <Logs />
         </AdminFrame>
@@ -44,7 +44,7 @@ async function Logs() {
   return (
     <ul className="space-y-3">
       {logs.map((log) => (
-        <li key={log.id} className="space-y-3 rounded-xl border bg-card p-4">
+        <li key={log.id} className="space-y-3 rounded-card border bg-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-1">
               <p className="font-medium">{log.treks?.name ?? log.custom_name}</p>

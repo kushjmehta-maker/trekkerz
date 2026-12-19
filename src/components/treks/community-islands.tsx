@@ -40,11 +40,11 @@ export async function SaveTrekIsland({ trekId, slug }: { trekId: string; slug: s
 
 function SignInPrompt({ slug, anchor }: { slug: string; anchor: string }) {
   return (
-    <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card border border-dashed p-5 text-sm text-muted-foreground">
+      <span>{t('community.signInToAsk')}</span>
       <Link href={loginHref(slug, anchor)} rel="nofollow" className="font-medium text-primary underline-offset-4 hover:underline">
         {t('nav.signIn')}
-      </Link>{' '}
-      · {t('community.signInToAsk')}
+      </Link>
     </p>
   );
 }

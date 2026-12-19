@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<'/operators/[slug]'
 
 export default function OperatorPage({ params }: PageProps<'/operators/[slug]'>) {
   return (
-    <Suspense fallback={<Skeleton className="mx-auto my-10 h-96 w-full max-w-4xl rounded-xl" />}>
+    <Suspense fallback={<Skeleton className="mx-auto my-10 h-96 w-full max-w-[60rem] rounded-card" />}>
       <OperatorContent params={params} />
     </Suspense>
   );
@@ -53,21 +53,21 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
   const { legalName, address, phone } = operator.business;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-10 px-4 py-8">
-      <header className="space-y-4">
+    <div className="wrap max-w-[60rem] space-y-16 pb-8 md:space-y-20">
+      <header className="space-y-6 pt-10 md:pt-16">
         <Breadcrumbs items={[{ label: t('nav.operators'), href: '/operators' }, { label: operator.name }]} />
         {operator.isSample ? <SampleBanner /> : null}
-        <div className="space-y-2">
-          <h1 className="text-3xl font-semibold">{operator.name}</h1>
+        <div className="space-y-4">
+          <h1 className="max-w-[20ch] text-display-s leading-[1.05]">{operator.name}</h1>
           <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
-          <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="block" />
+          <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="flex" />
         </div>
         <ReportButton entityType="operator" entityId={operator.id} />
-        {operator.description ? <p className="max-w-prose whitespace-pre-line">{operator.description}</p> : null}
-        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+        {operator.description ? <p className="lead whitespace-pre-line text-ink-2">{operator.description}</p> : null}
+        <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-3 [&>div]:space-y-1 [&>div]:border-t [&>div]:pt-3">
           <div>
             <dt className="text-muted-foreground">{t('operatorsPage.regions')}</dt>
-            <dd>{operator.regions.map((r) => r.name).join(', ') || '–'}</dd>
+            <dd>{operator.regions.map((r) => r.name).join(', ') || '-'}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{t('operatorsPage.website')}</dt>
@@ -83,7 +83,7 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
                   <ExternalLink className="size-3.5" aria-hidden="true" />
                 </a>
               ) : (
-                '–'
+                '-'
               )}
             </dd>
           </div>
@@ -92,23 +92,23 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
             <dd>{operator.licenceInfo ?? t('operatorsPage.licenceNone')}</dd>
           </div>
         </dl>
-        <section aria-labelledby="business-heading" className="space-y-2 rounded-lg border p-4 text-sm">
-          <h2 id="business-heading" className="font-semibold">
+        <section aria-labelledby="business-heading" className="space-y-3 rounded-card bg-paper-2 p-6 text-sm">
+          <h2 id="business-heading" className="text-xl">
             {t('operatorsPage.businessTitle')}
           </h2>
           {legalName || address || phone ? (
             <dl className="grid gap-3 sm:grid-cols-3">
               <div>
                 <dt className="text-muted-foreground">{t('operatorsPage.legalName')}</dt>
-                <dd>{legalName ?? '–'}</dd>
+                <dd>{legalName ?? '-'}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t('operatorsPage.address')}</dt>
-                <dd className="whitespace-pre-line">{address ?? '–'}</dd>
+                <dd className="whitespace-pre-line">{address ?? '-'}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t('operatorsPage.phone')}</dt>
-                <dd>{phone ? <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="text-primary underline-offset-4 hover:underline">{phone}</a> : '–'}</dd>
+                <dd>{phone ? <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="text-primary underline-offset-4 hover:underline">{phone}</a> : '-'}</dd>
               </div>
             </dl>
           ) : (
@@ -118,21 +118,21 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
         </section>
       </header>
 
-      <section aria-labelledby="safety-heading" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="safety-heading" className="text-xl font-semibold">
+      <section aria-labelledby="safety-heading" className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="safety-heading" className="text-3xl leading-tight md:text-[2.5rem]">
             {t('operatorSafety.title')}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {t('operatorsPage.disclosure', { count: disclosedCount(operator.safety), total: SAFETY_FIELDS.length })}
-            {operator.safety?.updatedAt ? ` · ${t('operatorSafety.updated', { date: formatDate(operator.safety.updatedAt) })}` : null}
+          <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+            <span>{t('operatorsPage.disclosure', { count: disclosedCount(operator.safety), total: SAFETY_FIELDS.length })}</span>
+            {operator.safety?.updatedAt ? <span>{t('operatorSafety.updated', { date: formatDate(operator.safety.updatedAt) })}</span> : null}
           </p>
         </div>
         <SafetyList safety={operator.safety} />
       </section>
 
-      <section aria-labelledby="batches-heading" className="space-y-3">
-        <h2 id="batches-heading" className="text-xl font-semibold">
+      <section aria-labelledby="batches-heading" className="space-y-6">
+        <h2 id="batches-heading" className="text-3xl leading-tight md:text-[2.5rem]">
           {t('operatorsPage.batchesTitle')}
         </h2>
         <BatchList
@@ -147,8 +147,8 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
       </section>
 
       {booksOnTrekkerz ? null : (
-        <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-20 space-y-3 rounded-xl border p-4 sm:p-5">
-          <h2 id="contact-heading" className="text-xl font-semibold">
+        <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24 space-y-4 rounded-card bg-paper-2 p-6 md:p-10">
+          <h2 id="contact-heading" className="text-3xl leading-tight">
             {t('operatorsPage.howToBookTitle')}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -166,7 +166,7 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
             </Button>
           ) : null}
           {operator.website || operator.contactEmail || phone ? (
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-4 text-sm [overflow-wrap:anywhere]">
               {operator.website ? (
                 <div>
                   <dt className="text-muted-foreground">{t('operatorsPage.contactWebsite')}</dt>
@@ -210,9 +210,9 @@ async function OperatorContent({ params }: { params: PageProps<'/operators/[slug
         </section>
       )}
 
-      <section id="reviews" aria-labelledby="reviews-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="reviews-heading" className="text-xl font-semibold">
+      <section id="reviews" aria-labelledby="reviews-heading" className="scroll-mt-24 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="reviews-heading" className="text-3xl leading-tight md:text-[2.5rem]">
             {t('operatorsPage.reviewsTitle')}
           </h2>
           <Button asChild variant="outline" size="sm">

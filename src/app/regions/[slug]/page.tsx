@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { Phone } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { SampleBanner } from '@/components/common/sample-banner';
+import { PageHead } from '@/components/layout/page-head';
 import { RegionPageSkeleton } from '@/components/treks/page-skeletons';
 import { TrekCard } from '@/components/treks/trek-card';
 import { getRegions, getTrekSummaries } from '@/lib/data/treks';
@@ -45,22 +46,24 @@ async function RegionContent({ params }: { params: PageProps<'/regions/[slug]'>[
   const { region, treks } = loaded;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:py-10">
-      <header className="space-y-4">
-        <Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: region.name }]} />
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('regionPage.title', { region: region.name })}</h1>
-        <p className="max-w-2xl text-muted-foreground">{t('regionPage.description', { region: region.name })}</p>
+    <div className="wrap space-y-10">
+      <PageHead
+        className="pb-0 md:pb-0"
+        before={<Breadcrumbs items={[{ label: t('nav.treks'), href: '/treks' }, { label: region.name }]} />}
+        title={t('regionPage.title', { region: region.name })}
+        lead={t('regionPage.description', { region: region.name })}
+      >
         <Link
           href={`/treks?region=${region.slug}`}
-          className="inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-block font-medium text-primary underline decoration-1 underline-offset-4 hover:decoration-2"
         >
           {t('regionPage.filterLink', { region: region.name })}
         </Link>
-      </header>
+      </PageHead>
 
       {treks.some((trek) => trek.isSample) ? <SampleBanner /> : null}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-6">
         {treks.map((trek) => (
           <li key={trek.id}>
             <TrekCard trek={trek} headingLevel={2} />
@@ -68,12 +71,12 @@ async function RegionContent({ params }: { params: PageProps<'/regions/[slug]'>[
         ))}
       </ul>
 
-      <section aria-labelledby="emergency-title" className="space-y-2 rounded-xl border bg-card p-4">
-        <h2 id="emergency-title" className="flex items-center gap-2 font-semibold">
-          <Phone className="size-4" aria-hidden="true" />
+      <section aria-labelledby="emergency-title" className="space-y-4 rounded-card bg-paper-2 p-6 md:p-10">
+        <h2 id="emergency-title" className="flex items-center gap-3 text-3xl">
+          <Phone className="size-6 text-brand" aria-hidden="true" />
           {t('regionPage.emergency')}
         </h2>
-        <ul className="grid gap-1 text-sm sm:grid-cols-2">
+        <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
           {region.emergency.numbers.map((entry) => (
             <li key={`${entry.label}-${entry.number}`}>
               {entry.label}:{' '}
@@ -83,7 +86,7 @@ async function RegionContent({ params }: { params: PageProps<'/regions/[slug]'>[
             </li>
           ))}
         </ul>
-        {region.emergency.note ? <p className="text-xs text-muted-foreground">{region.emergency.note}</p> : null}
+        {region.emergency.note ? <p className="text-sm text-muted-foreground">{region.emergency.note}</p> : null}
       </section>
     </div>
   );

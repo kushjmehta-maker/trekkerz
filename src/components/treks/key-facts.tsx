@@ -29,34 +29,34 @@ export function MonthStrip({ months }: { months: readonly number[] }) {
 }
 
 export function KeyFacts({ trek }: { trek: TrekDetail }) {
-  const facts: Array<[string, string]> = [
+  const facts: Array<[string, string, string?]> = [
     [t('trek.maxAltitude'), formatAltitude(trek.maxAltitudeM)],
-    [t('trek.duration'), trek.durationDays ? t('trek.days', { count: trek.durationDays }) : '–'],
-    [t('trek.distance'), trek.distanceKm ? t('trek.distanceValue', { km: formatKm(trek.distanceKm) }) : '–'],
+    [t('trek.duration'), trek.durationDays ? t('trek.days', { count: trek.durationDays }) : '-'],
+    [t('trek.distance'), trek.distanceKm ? t('trek.distanceValue', { km: formatKm(trek.distanceKm) }) : '-'],
     [t('trek.difficultyLabel'), t('trek.difficultyValue', { level: trek.difficulty, label: difficultyLabel(trek.difficulty) })],
-    [t('trek.startPoint'), trek.startPointName ?? '–'],
+    [t('trek.startPoint'), trek.startPointName ?? '-'],
     [
       t('trek.price'),
-      trek.fromPrice
-        ? `${t('trek.priceFrom', { price: formatMoney(trek.fromPrice.amountMinor, trek.fromPrice.currency) })} · ${t('trek.batchesCount', { count: trek.upcomingBatches })}`
-        : t('trek.noBatches'),
+      trek.fromPrice ? t('trek.priceFrom', { price: formatMoney(trek.fromPrice.amountMinor, trek.fromPrice.currency) }) : t('trek.noBatches'),
+      trek.fromPrice ? t('trek.batchesCount', { count: trek.upcomingBatches }) : undefined,
     ],
   ];
 
   return (
-    <section aria-labelledby="facts-title" className="rounded-xl border bg-card p-4 sm:p-5">
+    <section aria-labelledby="facts-title">
       <h2 id="facts-title" className="sr-only">
         {t('trekPage.keyFacts')}
       </h2>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
-        {facts.map(([label, value]) => (
-          <div key={label} className="space-y-0.5">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm font-medium">{value}</dd>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+        {facts.map(([label, value, note]) => (
+          <div key={label} className="space-y-1 border-t pt-3">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="font-display text-2xl leading-tight font-semibold tabular-nums">{value}</dd>
+            {note ? <dd className="text-sm text-muted-foreground">{note}</dd> : null}
           </div>
         ))}
-        <div className="col-span-2 space-y-1.5 sm:col-span-3">
-          <dt className="text-xs text-muted-foreground">{t('trek.bestMonths')}</dt>
+        <div className="col-span-2 space-y-2 border-t pt-3 sm:col-span-3">
+          <dt className="text-sm text-muted-foreground">{t('trek.bestMonths')}</dt>
           <dd>
             <MonthStrip months={trek.bestMonths} />
           </dd>

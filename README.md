@@ -125,6 +125,7 @@ Authentication > Sign In / Providers with the client ID and secret, then set
 | `npm run db:advisors` | Supabase security and performance advisors |
 | `npm run db:query -- "<sql>"` | Run one SQL statement against the database (wrap several in a `do $$ … $$` block) |
 | `npm run db:prod -- <task>` | Run a task against **production** using `.env.prod.local` (owner only), e.g. `npm run db:prod -- backup` or `npm run db:prod -- advisors` |
+| `npm run media:buran-ghati` | Rebuild the Buran Ghati story media and manifest from the raw files in `photos/buran-ghati/` (see [Trek stories](#trek-stories-photos-and-clips)) |
 
 The `db:*` scripts target the development project in `.env.local`. To change the schema, add a
 migration (`npx supabase migration new <name>`), then run `npm run db:migrate && npm run db:types`.
@@ -322,6 +323,25 @@ URL (for example a tunnel) and `RAZORPAY_WEBHOOK_SECRET`.
 3. A trail expert or moderator reviews the diff at `/admin/revisions` and approves or rejects it
    with a note. Approval updates the public trek page immediately (cache tags are invalidated).
 
+### Trek stories (photos and clips)
+
+A trek with its own footage gets a full-bleed hero, a "Walk it first" story reel, photo pins on the
+route map and photos under each itinerary day. Other trek pages are unchanged.
+
+- Raw photos and videos go in `photos/<slug>/` (gitignored; they keep GPS and camera metadata).
+- `scripts/trek-media.mts` (run as `npm run media:<slug>`) picks the clip moments, reads GPS from
+  EXIF and DJI per-frame telemetry, places photos without GPS along the route by time (marked
+  approximate), strips all metadata, and writes web-sized WebP and H.264 files to
+  `public/treks/<slug>/` plus a typed manifest in `src/content/trek-stories/<slug>.generated.ts`.
+- `src/content/trek-stories/index.ts` adds chapter titles and the credit line, keyed by trek slug.
+  The story shows only when a published trek with that slug exists.
+- The media is served as static files from the Vercel CDN, so it ships with the deploy. Keep each
+  story to about 15 MB.
+
+A new trek page reaches production through the app (step 1 above, then a moderator publishes it);
+the page name becomes the slug. In the seed, `catalog: false` keeps a trek in development data but
+out of `db:catalog` until its content is checked.
+
 ### Deleting an account
 
 Anyone can delete their account at the bottom of `/account` by typing DELETE. The server action
@@ -402,7 +422,7 @@ first time, install the browser with `npx playwright install chromium`.
 | `flow-3-edit-with-gpx` | A Verified Trekker suggests an edit with a GPX track; a moderator approves it and it is live |
 | `flow-4-operator` | An operator updates the safety disclosure, adds a batch and marks a booking completed |
 | `flow-5-next-trek` | The Next Trek finder returns three suggestions with reasons, within the safety limits |
-| `accessibility` | axe scan of 11 public pages and 12 signed-in pages |
+| `accessibility` | axe scan of 16 public pages and 12 signed-in pages |
 | `offline` | Save a trek, go offline, reopen it and its GPX; unsaved pages fall back to `/offline` |
 
 The offline test needs a production build, because the service worker only registers there:

@@ -15,6 +15,10 @@ import { GearList, GettingThere, Itinerary, MapSection, ProfileSection, Section 
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrekPageSkeleton } from '@/components/treks/page-skeletons';
+import { StoryProvider } from '@/components/treks/story/story-context';
+import { StoryHero } from '@/components/treks/story/story-hero';
+import { StoryReel } from '@/components/treks/story/story-reel';
+import { getTrekStory } from '@/content/trek-stories';
 import { getTrekCommunity } from '@/lib/data/community';
 import { getGearPartnersForTrek } from '@/lib/data/gear';
 import { getTrekOperatorOffers, type TrekOperatorOffer } from '@/lib/data/operators';
@@ -55,7 +59,7 @@ export async function generateMetadata({ params }: PageProps<'/treks/[slug]'>): 
   };
 }
 
-const SECTIONS = ['safety', 'operators', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
+const SECTIONS = ['story', 'safety', 'operators', 'map', 'itinerary', 'gear', 'conditions', 'questions', 'compare'] as const;
 
 // The slug is URL data, so it is read inside <Suspense>: client navigations reuse one shared App Shell
 // (the skeleton) for every trek. Prerendered slugs still ship full HTML because their data is cached.
@@ -79,12 +83,20 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
     getGearPartnersForTrek(trek.id),
   ]);
   const related = relatedTreks(trek, allTreks, 3);
+  const story = getTrekStory(trek.slug);
+  const column = 'wrap max-w-[60rem] space-y-16 md:space-y-24';
 
-  return (
-    <article id="top" className="mx-auto w-full max-w-4xl space-y-10 px-4 py-6 sm:py-10">
+  // Treks with their own footage open full-bleed: hero, then the reel, then the reference sections.
+  // Content sits in the same 60rem column either way; only the story bands span the page.
+  const inColumn = (children: React.ReactNode) => (story ? <div className={column}>{children}</div> : children);
+
+  const page = (
+    <article id="top" className={story ? 'space-y-16 pb-8 md:space-y-24' : `${column} pb-8`}>
       <JsonLd data={trekJsonLd(trek, siteUrl())} />
+      {story ? <StoryHero trek={trek} story={story} /> : null}
 
-      <header className="space-y-4">
+      {inColumn(<>
+      <header className={story ? 'space-y-6' : 'space-y-6 pt-10 md:pt-16'}>
         <Breadcrumbs
           items={[
             { label: t('nav.treks'), href: '/treks' },
@@ -93,9 +105,9 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
           ]}
         />
         {trek.isSample ? <SampleBanner /> : null}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trek.name}</h1>
+        <div className="space-y-5">
+          <div className="space-y-4">
+            {story ? null : <h1 className="text-display-s leading-[1.02] lg:text-display">{trek.name}</h1>}
             <div className="flex flex-wrap gap-2">
               <Badge variant="outline">{difficultyLabel(trek.difficulty)}</Badge>
               <Badge variant="secondary">{trek.regionName}</Badge>
@@ -111,13 +123,18 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
             <ReportButton entityType="trek" entityId={trek.id} />
           </div>
         </div>
+        {story ? null : <p className="lead text-ink-2">{trek.summary}</p>}
         <SaveOfflineButton slug={trek.slug} name={trek.name} gpxUrl={trek.gpxDownloadUrl} />
-        <p className="text-lg text-muted-foreground">{trek.summary}</p>
       </header>
+      </>)}
 
-      <SectionNav hasCompare={related.length > 0} hasMap={Boolean(trek.line || trek.startLngLat)} />
+      {story ? <StoryReel name={trek.name} chapters={story.chapters} credit={story.credit} /> : null}
 
-      <KeyFacts trek={trek} />
+      {inColumn(<>
+      <div className="space-y-10">
+        <SectionNav hasCompare={related.length > 0} hasMap={Boolean(trek.line || trek.startLngLat)} hasStory={Boolean(story)} />
+        <KeyFacts trek={trek} />
+      </div>
 
       <SafetyBlock
         maxAltitudeM={trek.maxAltitudeM}
@@ -131,29 +148,34 @@ async function TrekContent({ params }: { params: PageProps<'/treks/[slug]'>['par
 
       <OperatorsSection trek={trek} offers={offers} />
 
-      <MapSection trek={trek} styleUrl={mapStyleUrl()} />
+      <MapSection trek={trek} styleUrl={mapStyleUrl()} story={story} />
       <ProfileSection trek={trek} />
-      <Itinerary trek={trek} />
+      <Itinerary trek={trek} story={story} />
       <GettingThere trek={trek} />
       <GearList trek={trek} partners={partners} />
       <ConditionReports trekId={trek.id} slug={trek.slug} reports={community.conditions} />
       <Questions trekId={trek.id} slug={trek.slug} questions={community.questions} />
       {related.length > 0 ? <CompareLinks trek={trek} related={related} /> : null}
+      </>)}
     </article>
   );
+
+  return story ? <StoryProvider items={story.items}>{page}</StoryProvider> : page;
 }
 
-function SectionNav({ hasCompare, hasMap }: { hasCompare: boolean; hasMap: boolean }) {
-  const sections = SECTIONS.filter((s) => (s !== 'compare' || hasCompare) && (s !== 'map' || hasMap));
+function SectionNav({ hasCompare, hasMap, hasStory }: { hasCompare: boolean; hasMap: boolean; hasStory: boolean }) {
+  const sections = SECTIONS.filter(
+    (s) => (s !== 'compare' || hasCompare) && (s !== 'map' || hasMap) && (s !== 'story' || hasStory),
+  );
   return (
     <nav
       aria-label={t('trekPage.onThisPage')}
-      className="sticky top-14 z-30 -mx-4 border-y bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+      className="sticky top-16 z-30 border-y bg-paper"
     >
-      <ul className="flex gap-1 overflow-x-auto py-2 text-sm whitespace-nowrap">
+      <ul className="-mx-3 flex gap-1 overflow-x-auto py-2 text-sm whitespace-nowrap">
         {sections.map((id) => (
           <li key={id}>
-            <a href={`#${id}`} className="inline-block rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <a href={`#${id}`} className="inline-block rounded-md px-3 py-1.5 text-ink-2 hover:bg-paper-2 hover:text-ink active:bg-paper-3">
               {t(`trekPage.nav.${id}` as MessageKey)}
             </a>
           </li>
@@ -170,22 +192,24 @@ function OperatorsSection({ trek, offers }: { trek: TrekSummary; offers: TrekOpe
         <p className="text-sm text-muted-foreground">{t('trekOperators.noOperators')}</p>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t('trekOperators.intro')}</p>
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <p className="max-w-[65ch] text-muted-foreground">{t('trekOperators.intro')}</p>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
             {offers.slice(0, 3).map(({ operator, batches, nextDeparture }) => {
               const open = batches.filter((b) => b.status === 'open' && b.seatsLeft > 0);
               const from = open.length ? Math.min(...open.map((b) => b.price.amountMinor)) : null;
               return (
-                <li key={operator.id} className="space-y-1.5 rounded-xl border bg-card p-4">
-                  <Link href={`/operators/${operator.slug}`} className="font-medium text-primary underline-offset-4 hover:underline">
+                <li key={operator.id} className="space-y-2 rounded-card border bg-card p-5">
+                  <Link href={`/operators/${operator.slug}`} className="font-display text-xl font-semibold decoration-1 underline-offset-[0.18em] hover:text-brand hover:underline">
                     {operator.name}
                   </Link>
                   <OperatorStatusBadges verified={operator.verified} sponsored={operator.sponsored} />
                   <RatingLine avg={operator.ratingAvg} count={operator.ratingCount} className="flex" />
                   <p className="text-sm text-muted-foreground">
                     {nextDeparture ? `${t('trekOperators.columns.nextDeparture')}: ${formatDate(nextDeparture)}` : t('trekOperators.noDeparture')}
-                    {from !== null && open[0] ? ` · ${formatMoney(from, open[0].price.currency)}` : null}
                   </p>
+                  {from !== null && open[0] ? (
+                    <p className="font-medium tabular-nums">{formatMoney(from, open[0].price.currency)}</p>
+                  ) : null}
                 </li>
               );
             })}
@@ -205,17 +229,18 @@ function OperatorsSection({ trek, offers }: { trek: TrekSummary; offers: TrekOpe
 function CompareLinks({ trek, related }: { trek: TrekSummary; related: TrekSummary[] }) {
   return (
     <Section id="compare" title={t('trekPage.compareTitle')}>
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
         {related.map((other) => (
           <li key={other.id}>
             <Link
               href={`/compare/${comparePairSlug(trek.slug, other.slug)}`}
-              className="block h-full space-y-1 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+              className="block h-full space-y-2 rounded-card border bg-card p-5 transition-[border-color,box-shadow] hover:border-ink/30 hover:shadow-card active:translate-y-px"
             >
-              <span className="block font-medium">{t('trekPage.compareLink', { a: trek.name, b: other.name })}</span>
-              <span className="block text-xs text-muted-foreground">
-                {difficultyLabel(other.difficulty)} · {formatAltitude(other.maxAltitudeM)} ·{' '}
-                {t('trek.days', { count: other.durationDays ?? '–' })}
+              <span className="block font-display text-lg leading-snug font-semibold">{t('trekPage.compareLink', { a: trek.name, b: other.name })}</span>
+              <span className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+                <span>{difficultyLabel(other.difficulty)}</span>
+                <span className="tabular-nums">{formatAltitude(other.maxAltitudeM)}</span>
+                <span>{t('trek.days', { count: other.durationDays ?? '-' })}</span>
               </span>
             </Link>
           </li>
